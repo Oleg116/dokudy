@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+
+# Local data
+App_Data/
+
+# Web
+node_modules/
+dist/
+.angular/
+
+.DS_Store

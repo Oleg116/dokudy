@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Dokudy.Api.Tests/Dokudy.Api.Tests.csproj" />
+  <Project Path="Dokudy.Api/Dokudy.Api.csproj" />
+</Solution>
