@@ -19,7 +19,7 @@ public class LiteApiStayPriceProviderTests
             "rates":[{"retailRate":{"taxesAndFees":[{"included":true,"amount":20,"currency":"EUR"}]}}]}]}]}
         """;
     private const string LimitExceeded = """{"error":{"code":4290,"message":"limit"}}""";
-    private static readonly City Lviv = new("lviv", "Львів", "UA", 49.8, 24, new("Lviv", 1, 0, 8000));
+    private static readonly City Lviv = new("lviv", "Львів", "UA", 49.8, 24, new("Lviv", 1, 8000));
 
     private sealed class Stub(params string[] liteApiReplies) : HttpMessageHandler, IHttpClientFactory
     {
@@ -96,7 +96,7 @@ public class LiteApiStayPriceProviderTests
     {
         var provider = Provider(new Stub(reply, Rates));
 
-        await Assert.ThrowsAsync<PriceSourceException>(() => Get(provider));
+        await Assert.ThrowsAsync<SourceException>(() => Get(provider));
         Assert.NotNull(await Get(provider));
     }
 }

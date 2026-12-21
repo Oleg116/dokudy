@@ -26,7 +26,7 @@ public sealed class NbuExchangeRates(IHttpClientFactory http, IMemoryCache cache
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            throw new PriceSourceException("NBU did not return the euro rate.", e);
+            throw new SourceException("NBU did not return the euro rate.", e);
         }
     }
 }

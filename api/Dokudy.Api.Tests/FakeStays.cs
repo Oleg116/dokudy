@@ -17,7 +17,7 @@ public sealed class FakeStays : IStayPriceProvider
     {
         Calls.Add((city.Slug, checkIn, nights));
         if (Failing(city))
-            throw new PriceSourceException("not responding");
+            throw new SourceException("not responding");
         return Task.FromResult(PerNight(city, nights) is { } price
             ? new StayQuote(price * Rooms.For(people) * nights, "Hotel", PriceType.Sandbox, Updated)
             : null);

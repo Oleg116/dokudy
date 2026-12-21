@@ -1,5 +1,6 @@
 using Dokudy.Api.Catalog;
 using Dokudy.Api.Pricing;
+using Dokudy.Api.Routing;
 using Dokudy.Api.Trips;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -8,25 +9,20 @@ namespace Dokudy.Api.Tests;
 public class TripPlannerTests
 {
     private static readonly DateOnly CheckIn = new(2027, 1, 30);
-    private static readonly City Home = new("home", "Home", "UA", 50, 30, new("Home", 1, 0, 1));
+    private static readonly City Home = new("home", "Home", "UA", 50, 30, new("Home", 1, 1));
 
     // Transport 1000 per person, room 500, daily 200: 4 nights for one = 1000 + 2000 + 1000.
-    private static readonly City Cheap = new("cheap", "Cheap", "UA", 50, 25, new("Cheap", 200, 0, 1));
-    private static readonly City Pricey = new("pricey", "Pricey", "PL", 49, 25, new("Pricey", 200, 0, 1));
+    private static readonly City Cheap = new("cheap", "Cheap", "UA", 50, 25, new("Cheap", 200, 1));
+    private static readonly City Pricey = new("pricey", "Pricey", "PL", 49, 25, new("Pricey", 200, 1));
     private static readonly City OriginOnly = new("origin-only", "Origin only", "UA", 49, 36);
 
+    private readonly FakeRoutes _routes = new();
     private readonly FakeStays _stays = new() { PerNight = (c, _) => c == Pricey ? 3000 : 500 };
-
-    private sealed class FlatFare : ITransportPriceProvider
-    {
-        public TransportQuote GetRoundTrip(City origin, City destination, int people) =>
-            new(1000 * people, PriceType.Estimate, FakeStays.Updated);
-    }
 
     private Task<TripSearchResponse> Search(int budget, int people = 1, int? nights = 4, bool daily = true)
     {
-        var catalog = new CityCatalog(FakeStays.Updated, new(0, 0, 1), [Home, Cheap, Pricey, OriginOnly]);
-        var planner = new TripPlanner(catalog, _stays, new FlatFare(), NullLogger<TripPlanner>.Instance);
+        var catalog = new CityCatalog(FakeStays.Updated, FakeRoutes.Estimates, [Home, Cheap, Pricey, OriginOnly]);
+        var planner = new TripPlanner(catalog, _stays, _routes, NullLogger<TripPlanner>.Instance);
         return planner.SearchAsync(new(budget, Home, people, nights, CheckIn, false, daily), TestContext.Current.CancellationToken);
     }
 
@@ -89,16 +85,43 @@ public class TripPlannerTests
 
         Assert.All([noRooms, failed], r =>
         {
-            Assert.Equal(["Pricey"], r.CitiesWithoutPrices);
+            Assert.Equal("pricey", Assert.Single(r.Unavailable).CitySlug);
             Assert.Equal("cheap", Assert.Single(r.Trips).CitySlug);
         });
+        Assert.Equal(UnavailableReason.NoAccommodation, noRooms.Unavailable[0].Reason);
+        Assert.Equal(UnavailableReason.SourceFailed, failed.Unavailable[0].Reason);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(null)]
+    public async Task City_without_a_route_is_reported(int? nights)
+    {
+        _routes.Missing = c => c == Pricey;
+        var response = await Search(900_000, nights: nights);
+
+        Assert.Equal(new UnavailableCity("pricey", "Pricey", UnavailableReason.NoRoute), Assert.Single(response.Unavailable));
+        Assert.Equal("cheap", Assert.Single(response.Trips).CitySlug);
+    }
+
+    [Fact]
+    public async Task Trip_has_a_route_each_way_and_leg_prices_add_up()
+    {
+        var trip = Assert.Single((await Search(9000, people: 2)).Trips);
+
+        Assert.Equal((CheckIn, CheckIn.AddDays(4)),
+            (DateOnly.FromDateTime(trip.Outbound.Departure.DateTime), DateOnly.FromDateTime(trip.Inbound.Departure.DateTime)));
+        Assert.Equal(["Home", "Cheap"], [trip.Outbound.Legs[0].From, trip.Outbound.Legs[^1].To]);
+        Assert.Equal(["Cheap", "Home"], [trip.Inbound.Legs[0].From, trip.Inbound.Legs[^1].To]);
+        Assert.Equal(trip.Breakdown.Transport.Amount, trip.Outbound.Legs.Concat(trip.Inbound.Legs).Sum(l => l.Price));
+        Assert.Equal(2000, trip.Breakdown.Transport.Amount);
     }
 
     [Fact]
     public async Task When_every_city_fails_the_search_fails()
     {
         _stays.Failing = _ => true;
-        await Assert.ThrowsAsync<PriceSourceException>(() => Search(9000));
+        await Assert.ThrowsAsync<SourceException>(() => Search(9000));
     }
 
     [Fact]

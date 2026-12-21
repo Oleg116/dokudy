@@ -1,19 +1,19 @@
 using System.Threading.RateLimiting;
 
-namespace Dokudy.Api.Pricing;
+namespace Dokudy.Api;
 
-/// <summary>Spaces requests out. A LiteAPI sandbox key allows 5 requests per second.</summary>
-public sealed class ThrottlingHandler(TokenBucketRateLimiter limiter) : DelegatingHandler
+/// <summary>Spaces out requests to an external API.</summary>
+public sealed class ThrottlingHandler(RateLimiter limiter) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         using var lease = await limiter.AcquireAsync(1, ct);
         if (!lease.IsAcquired)
-            throw new HttpRequestException("Too many requests queued for LiteAPI.");
+            throw new HttpRequestException($"Too many requests queued for {request.RequestUri?.Host}.");
         return await base.SendAsync(request, ct);
     }
 
-    public static TokenBucketRateLimiter CreateLimiter(int requestsPerSecond) => new(new TokenBucketRateLimiterOptions
+    public static RateLimiter CreateLimiter(int requestsPerSecond) => new TokenBucketRateLimiter(new()
     {
         TokenLimit = 1,
         TokensPerPeriod = 1,

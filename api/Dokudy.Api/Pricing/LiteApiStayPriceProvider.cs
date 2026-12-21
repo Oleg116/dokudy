@@ -89,14 +89,14 @@ public sealed class LiteApiStayPriceProvider(
                 if (error.Code == NoAvailability)
                     return null;
                 if (error.Code != TooManyRequests || attempt == MaxAttempts)
-                    throw new PriceSourceException($"LiteAPI: {error.Code} {error.Message}");
+                    throw new SourceException($"LiteAPI: {error.Code} {error.Message}");
 
                 await Task.Delay(TimeSpan.FromSeconds(attempt), time, ct);
             }
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new PriceSourceException($"LiteAPI returned no prices for {city.Slug}.", e);
+            throw new SourceException($"LiteAPI returned no prices for {city.Slug}.", e);
         }
     }
 

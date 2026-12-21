@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Dokudy.Api.Events;
 using Dokudy.Api.Pricing;
+using Dokudy.Api.Routing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -36,7 +37,8 @@ public sealed class ApiTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Development")
             .UseSetting("LITEAPI_KEY", "test")
-            .ConfigureTestServices(s => s.AddSingleton<IEventStore>(_events).AddSingleton<IStayPriceProvider>(_stays)));
+            .UseSetting("NAKORDONI_KEY", "test")
+            .ConfigureTestServices(s => s.AddSingleton<IEventStore>(_events).AddSingleton<IStayPriceProvider>(_stays).AddSingleton<IRouteProvider>(new FakeRoutes())));
         _client = _factory.CreateClient();
     }
 
@@ -59,6 +61,7 @@ public sealed class ApiTests : IDisposable
         var breakdown = trips[0].GetProperty("breakdown");
         Assert.Equal("sandbox", breakdown.GetProperty("stay").GetProperty("priceType").GetString());
         Assert.Equal("estimate", breakdown.GetProperty("transport").GetProperty("priceType").GetString());
+        Assert.Equal("train", trips[0].GetProperty("outbound").GetProperty("legs")[0].GetProperty("mode").GetString());
 
         var saved = Assert.Single(_events.Saved);
         Assert.Equal((EventType.Search, 15_000, trips.Count), (saved.Type, saved.BudgetFrom, saved.Results));

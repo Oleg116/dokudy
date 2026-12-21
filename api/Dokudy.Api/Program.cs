@@ -7,6 +7,7 @@ using Dokudy.Api;
 using Dokudy.Api.Catalog;
 using Dokudy.Api.Events;
 using Dokudy.Api.Pricing;
+using Dokudy.Api.Routing;
 using Dokudy.Api.Trips;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -28,22 +29,32 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "Dokudy API";
-    document.Info.Description = "Where a budget can take you, and what the total is made of.";
+    document.Info.Description = "Where a budget can take you, and what the total is made of. Timetables: https://transitous.org/sources";
     return Task.CompletedTask;
 }));
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(CityCatalog.Load(Path.Combine(AppContext.BaseDirectory, "data", "cities.json")));
 builder.Services.AddMemoryCache();
-builder.Services.AddSingleton(_ => ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("LiteApi:RequestsPerSecond", 3)));
-builder.Services.AddTransient<ThrottlingHandler>();
+
+var liteApiLimiter = ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("LiteApi:RequestsPerSecond", 3));
 builder.Services.AddHttpClient(LiteApiStayPriceProvider.HttpClientName, c =>
     {
         c.BaseAddress = new Uri("https://api.liteapi.travel/");
         c.DefaultRequestHeaders.Add("X-API-Key", liteApiKey);
         c.Timeout = TimeSpan.FromSeconds(30);
     })
-    .AddHttpMessageHandler<ThrottlingHandler>();
+    .AddHttpMessageHandler(() => new ThrottlingHandler(liteApiLimiter));
+
+var transitousLimiter = ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("Transitous:RequestsPerSecond", 2));
+builder.Services.AddHttpClient(TransitousRouteProvider.HttpClientName, c =>
+    {
+        c.BaseAddress = new Uri("https://api.transitous.org/");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Transitous:UserAgent"] ?? "trip-budget-prototype/0.1");
+        c.Timeout = TimeSpan.FromSeconds(30);
+    })
+    .AddHttpMessageHandler(() => new ThrottlingHandler(transitousLimiter));
+
 builder.Services.AddHttpClient(NbuExchangeRates.HttpClientName, c =>
 {
     c.BaseAddress = new Uri("https://bank.gov.ua/");
@@ -51,7 +62,23 @@ builder.Services.AddHttpClient(NbuExchangeRates.HttpClientName, c =>
 });
 builder.Services.AddSingleton<NbuExchangeRates>();
 builder.Services.AddSingleton<IStayPriceProvider, LiteApiStayPriceProvider>();
-builder.Services.AddSingleton<ITransportPriceProvider, EstimatedTransportPriceProvider>();
+
+var nakordoniKey = builder.Configuration["NAKORDONI_KEY"];
+var nakordoniLimiter = ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("Nakordoni:RequestsPerSecond", 1));
+builder.Services.AddHttpClient(NakordoniBorderDelayProvider.HttpClientName, c =>
+    {
+        c.BaseAddress = new Uri("https://nakordoni.eu/api/v1/data/");
+        c.DefaultRequestHeaders.Authorization = new("Bearer", nakordoniKey);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("trip-budget-prototype/0.1");
+        c.Timeout = TimeSpan.FromSeconds(30);
+    })
+    .AddHttpMessageHandler(() => new ThrottlingHandler(nakordoniLimiter));
+// The key is optional: without it border delays are estimates.
+if (string.IsNullOrWhiteSpace(nakordoniKey))
+    builder.Services.AddSingleton<IBorderDelayProvider, EstimatedBorderDelayProvider>();
+else
+    builder.Services.AddSingleton<IBorderDelayProvider, NakordoniBorderDelayProvider>();
+builder.Services.AddSingleton<IRouteProvider, TransitousRouteProvider>();
 builder.Services.AddSingleton<TripPlanner>();
 builder.Services.AddSingleton<IEventStore>(services => new SqliteEventStore(Path.Combine(
     builder.Environment.ContentRootPath,
@@ -104,9 +131,9 @@ api.MapPost("/trips/search", async (
         {
             response = await planner.SearchAsync(query, ct);
         }
-        catch (PriceSourceException e)
+        catch (SourceException e)
         {
-            logger.LogError(e, "Search failed: no prices available");
+            logger.LogError(e, "Search failed: no source responded");
             return Results.Problem("Не вдалося отримати ціни. Спробуйте за кілька хвилин.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 

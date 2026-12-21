@@ -15,22 +15,15 @@ public enum PriceType
 /// <param name="Amount">Total in UAH for all guests and nights.</param>
 public sealed record StayQuote(decimal Amount, string? Hotel, PriceType Type, DateOnly UpdatedAt);
 
-/// <param name="Amount">Round-trip total in UAH for all travellers.</param>
-public sealed record TransportQuote(decimal Amount, PriceType Type, DateOnly UpdatedAt);
-
 public interface IStayPriceProvider
 {
     /// <summary>Cheapest stay for these dates, or null when nothing is available.</summary>
-    /// <exception cref="PriceSourceException">The price source failed.</exception>
+    /// <exception cref="SourceException">The price source failed.</exception>
     Task<StayQuote?> GetCheapestAsync(City city, int people, DateOnly checkIn, int nights, CancellationToken ct);
 }
 
-public interface ITransportPriceProvider
-{
-    TransportQuote GetRoundTrip(City origin, City destination, int people);
-}
-
-public sealed class PriceSourceException(string message, Exception? inner = null) : Exception(message, inner);
+/// <summary>An external source of prices or routes failed.</summary>
+public sealed class SourceException(string message, Exception? inner = null) : Exception(message, inner);
 
 public static class Rooms
 {
