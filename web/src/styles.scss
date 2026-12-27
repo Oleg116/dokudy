@@ -1,0 +1,187 @@
+@use '@angular/material' as mat;
+@use '@fontsource-variable/manrope';
+
+:root {
+  --ink: #11343a;
+  --muted: #4a6262;
+  --paper: #f6f8f3;
+  --lime: #e7f88b;
+  --lime-hover: #dcef76;
+  --accent: #245d53;
+  --accent-soft: #edf3ee;
+  --field-icon: #46716d;
+  --border: #e1e7e0;
+  --field-border: #dce4df;
+
+  --page-padding: 20px;
+
+  @media (min-width: 640px) {
+    --page-padding: 40px;
+  }
+
+  @media (min-width: 1024px) {
+    --page-padding: 56px;
+  }
+}
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        theme-type: light,
+        primary: mat.$cyan-palette,
+      ),
+      typography: 'Manrope Variable',
+      density: 0,
+    )
+  );
+
+  @include mat.theme-overrides(
+    (
+      primary: #11343a,
+      on-primary: #ffffff,
+      surface: #ffffff,
+      on-surface: #11343a,
+      on-surface-variant: #4a6262,
+      outline: #dce4df,
+      outline-variant: #e1e7e0,
+      secondary-container: #edf3ee,
+      on-secondary-container: #11343a,
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      container-height: 44px,
+      container-vertical-padding: 10px,
+      container-text-size: 14px,
+      container-text-weight: 700,
+      container-text-tracking: 0,
+      outlined-container-shape: 9px,
+      outlined-hover-outline-color: #b5c9bf,
+      outlined-input-text-placeholder-color: #536868,
+      leading-icon-color: #46716d,
+      enabled-select-arrow-color: #46716d,
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      panel-background-color: #ffffff,
+      trigger-text-size: 14px,
+      trigger-text-weight: 700,
+      trigger-text-tracking: 0,
+    )
+  );
+
+  @include mat.option-overrides(
+    (
+      label-text-size: 14px,
+      label-text-tracking: 0,
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-color: #e7f88b,
+      filled-label-text-color: #11343a,
+      filled-state-layer-color: #11343a,
+      filled-ripple-color: rgb(17 52 58 / 12%),
+      filled-container-height: 44px,
+      filled-container-shape: 9px,
+      filled-label-text-size: 14px,
+      filled-label-text-weight: 800,
+      filled-label-text-tracking: 0,
+      outlined-container-height: 44px,
+      outlined-container-shape: 9px,
+      outlined-label-text-color: #11343a,
+      outlined-label-text-size: 14px,
+      outlined-label-text-weight: 800,
+      outlined-label-text-tracking: 0,
+      text-container-height: 44px,
+      text-container-shape: 8px,
+      text-label-text-size: 14px,
+      text-label-text-weight: 700,
+      text-label-text-tracking: 0,
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-color: #ffffff,
+      container-shape: 16px,
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 16px/1.5 'Manrope Variable',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol,
+ul {
+  margin: 0;
+}
+
+:where(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+// Repeated class: Material sets its own icon sizes inside buttons and form fields.
+.mat-icon.mat-icon.mat-icon {
+  flex: none;
+  width: var(--icon-size, 18px);
+  height: var(--icon-size, 18px);
+  // Material stretches the height of icons inside buttons, which pushes them off centre.
+  max-height: var(--icon-size, 18px);
+  font-size: var(--icon-size, 18px);
+
+  svg {
+    display: block;
+  }
+}
+
+.container {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--page-padding);
+}
+
+.cdk-overlay-container .trip-dialog-backdrop {
+  background: rgb(16 46 52 / 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

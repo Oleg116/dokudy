@@ -1,0 +1,66 @@
+form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgb(21 60 54 / 8%);
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (min-width: 1200px) {
+    grid-template-columns: 1fr 1.1fr 1fr 1fr 1.1fr auto;
+    gap: 14px;
+    padding: 22px;
+  }
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+label,
+.label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+mat-form-field {
+  --icon-size: 17px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+// Lines the button up with the inputs, below the 20px label and 6px gap.
+button[type='submit'] {
+  @media (min-width: 640px) {
+    margin-top: 26px;
+  }
+}
+
+.origins-error {
+  grid-column: 1 / -1;
+  color: #93000a;
+  font-size: 14px;
+}
+
+input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+  }
+}

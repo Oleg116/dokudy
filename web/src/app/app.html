@@ -1,0 +1,16 @@
+<app-site-header [view]="view()" (navigate)="navigate($event)" />
+
+<main>
+  <app-hero />
+  <div class="container form">
+    <app-search-form (search)="search($event)" />
+  </div>
+  <app-trip-results #results [view]="view()" (explore)="navigate('explore')" />
+</main>
+
+<footer>
+  <div class="container">
+    <span class="name">dokudy</span>
+    <p *transloco="let t">{{ t('footer.tagline') }}</p>
+  </div>
+</footer>

@@ -1,0 +1,38 @@
+<header *transloco="let t; prefix: 'nav'">
+  <div class="container bar">
+    <button
+      type="button"
+      class="logo"
+      [attr.aria-label]="t('home')"
+      (click)="navigate.emit('explore')"
+    >
+      <span class="mark"><mat-icon svgIcon="compass" /></span>
+      <span class="name">dokudy</span>
+    </button>
+
+    <nav [attr.aria-label]="t('label')">
+      <button
+        matButton
+        type="button"
+        [class.active]="view() === 'explore'"
+        [attr.aria-current]="view() === 'explore' ? 'page' : null"
+        (click)="navigate.emit('explore')"
+      >
+        {{ t('explore') }}
+      </button>
+      <button
+        matButton
+        type="button"
+        [class.active]="view() === 'saved'"
+        [attr.aria-current]="view() === 'saved' ? 'page' : null"
+        (click)="navigate.emit('saved')"
+      >
+        <mat-icon svgIcon="heart" />
+        {{ t('saved') }}
+        @if (savedTrips.count(); as count) {
+          <span class="count" [attr.aria-label]="t('savedCount', { count })">{{ count }}</span>
+        }
+      </button>
+    </nav>
+  </div>
+</header>

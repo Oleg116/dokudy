@@ -1,0 +1,60 @@
+<ng-container *transloco="let t">
+  <div class="cover">
+    <app-city-cover [slug]="trip.citySlug" />
+    <button type="button" class="close" matDialogClose [attr.aria-label]="t('details.close')">
+      <mat-icon svgIcon="close" />
+    </button>
+  </div>
+
+  <div class="body">
+    <p class="eyebrow">
+      {{ t('countries.' + trip.country) }} · {{ t('units.nights', { count: trip.nights }) }} ·
+      {{ wallClock(trip.checkIn) | translocoDate: { day: 'numeric', month: 'short' } }} –
+      {{ wallClock(trip.checkOut) | translocoDate: { day: 'numeric', month: 'short' } }}
+    </p>
+    <h2 matDialogTitle>{{ trip.city }}</h2>
+    <p class="text">{{ t('details.from', { origin: trip.origin.name }) }}</p>
+    @if (trip.hotel) {
+      <p class="text">{{ t('details.hotel', { hotel: trip.hotel }) }}</p>
+    }
+
+    <dl>
+      @for (cost of costs; track cost) {
+        @let item = trip.breakdown[cost];
+        <div>
+          <dt>
+            {{ t('details.' + cost) }}
+            <small>{{ t('details.priceType.' + item.priceType) }}</small>
+          </dt>
+          <dd>{{ item.amount | translocoCurrency }}</dd>
+        </div>
+      }
+      <div class="total">
+        <dt>{{ t('details.total', { count: trip.people }) }}</dt>
+        <dd>{{ trip.total | translocoCurrency }}</dd>
+      </div>
+    </dl>
+    <p class="text">{{ t('details.note') }}</p>
+
+    <app-route-details [heading]="t('details.outbound')" [route]="trip.outbound" />
+    <app-route-details [heading]="t('details.inbound')" [route]="trip.inbound" />
+
+    <div class="actions">
+      <a
+        matButton="filled"
+        [href]="trip.bookingUrl"
+        target="_blank"
+        rel="noopener"
+        (click)="trackBooking()"
+      >
+        {{ t('details.book') }}
+        <mat-icon svgIcon="arrow" iconPositionEnd />
+      </a>
+      @let saved = savedTrips.has(trip);
+      <button matButton="outlined" type="button" (click)="savedTrips.toggle(trip)">
+        <mat-icon [svgIcon]="saved ? 'heart-filled' : 'heart'" />
+        {{ t(saved ? 'details.remove' : 'details.save') }}
+      </button>
+    </div>
+  </div>
+</ng-container>

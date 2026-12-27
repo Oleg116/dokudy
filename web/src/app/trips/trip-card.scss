@@ -1,0 +1,128 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(18 48 43 / 3%);
+}
+
+.cover {
+  position: relative;
+  height: 192px;
+}
+
+.badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+}
+
+.save {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  cursor: pointer;
+
+  &:hover {
+    background: #f0f5df;
+  }
+
+  &.saved {
+    background: var(--lime);
+  }
+}
+
+.body {
+  padding: 20px;
+}
+
+.heading,
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+h3 {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+}
+
+.country {
+  --icon-size: 15px;
+
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.nights {
+  --icon-size: 14px;
+
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: #edf3ec;
+  color: #314f45;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.summary {
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5ebe5;
+}
+
+.total-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.total {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.045em;
+}
+
+.view {
+  --icon-size: 17px;
+  --mat-button-text-label-text-color: var(--accent);
+
+  margin-right: -8px;
+}

@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.meta,
+.info {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.risk {
+  --icon-size: 16px;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  color: #8a4b0f;
+  font-size: 13px;
+  font-weight: 700;
+
+  mat-icon {
+    margin-top: 2px;
+  }
+}
+
+ol {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 32px;
+    bottom: 0;
+    left: 15.5px;
+    width: 1px;
+    background: #cbdad0;
+  }
+}
+
+.mode {
+  --icon-size: 17px;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.leg {
+  min-width: 0;
+}
+
+.stops {
+  display: grid;
+  font-size: 14px;
+  font-weight: 600;
+
+  time {
+    margin-right: 6px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+}
+
+.info {
+  margin-top: 2px;
+}
+
+a {
+  color: var(--accent);
+}

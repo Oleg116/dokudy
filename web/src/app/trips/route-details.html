@@ -1,0 +1,91 @@
+@let way = route();
+
+<ng-container *transloco="let t">
+  <h3>{{ heading() }}</h3>
+  <p class="meta">
+    {{ wallClock(way.departure) | translocoDate: { day: 'numeric', month: 'long' } }} ·
+    {{ t('units.duration', parts(way.duration.scheduledMinutes)) }} {{ t('route.scheduled') }} ·
+    {{ t('route.transfers', { count: way.transfers }) }}
+  </p>
+
+  @if (crossesBorder()) {
+    <p class="meta">
+      {{
+        t('route.delay', {
+          likely: t('units.duration', parts(way.duration.likelyMinutes)),
+          worst: t('units.duration', parts(way.duration.worstMinutes)),
+        })
+      }}
+    </p>
+  }
+  @if (way.connectionAtRisk) {
+    <p class="risk"><mat-icon svgIcon="alert" />{{ t('route.risk') }}</p>
+  }
+
+  <ol>
+    @for (leg of way.legs; track $index) {
+      <li>
+        <span class="mode"><mat-icon [svgIcon]="icons[leg.mode]" /></span>
+        <div class="leg">
+          <p class="stops">
+            <span>
+              <time>{{
+                wallClock(leg.departure) | translocoDate: { hour: '2-digit', minute: '2-digit' }
+              }}</time>
+              {{ leg.from }}
+            </span>
+            <span>
+              <time>{{
+                wallClock(leg.arrival) | translocoDate: { hour: '2-digit', minute: '2-digit' }
+              }}</time>
+              {{ leg.to }}
+            </span>
+          </p>
+          <p class="info">
+            {{ t('route.mode.' + leg.mode) }}
+            @if (leg.line) {
+              {{ leg.line }}
+            }
+            @if (leg.operator) {
+              · {{ leg.operator }}
+            }
+            · {{ t('units.duration', parts(leg.durationMinutes)) }}
+            @if (leg.price > 0) {
+              · {{ leg.price | translocoCurrency }}
+            }
+          </p>
+          @if (leg.border; as border) {
+            <p class="info">
+              @let worst = t('units.duration', parts(border.worstDelayMinutes));
+              @if (border.likelyDelayMinutes > 0) {
+                {{
+                  t('route.border', {
+                    likely: t('units.duration', parts(border.likelyDelayMinutes)),
+                    worst,
+                  })
+                }}
+              } @else if (border.worstDelayMinutes > 0) {
+                {{ t('route.borderWorst', { worst }) }}
+              }
+              @if (border.crossing) {
+                {{ t('route.crossing', { crossing: border.crossing }) }}
+              }
+              @if (border.source === 'nakordoni' && border.updatedAt && border.sourceUrl) {
+                <!-- Nakordoni's terms require the date, the disclaimer and this exact link text. -->
+                {{
+                  t('route.borderUpdated', {
+                    date:
+                      border.updatedAt
+                      | translocoDate
+                        : { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Kyiv' },
+                  })
+                }}
+                <a [href]="border.sourceUrl" target="_blank" rel="noopener">Data by nakordoni.eu</a>
+              }
+            </p>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+</ng-container>

@@ -1,0 +1,46 @@
+@let item = trip();
+
+<article class="card" *transloco="let t">
+  <div class="cover">
+    <app-city-cover [slug]="item.citySlug" />
+    <span class="badge">{{ t('trip.left', { amount: item.left | translocoCurrency }) }}</span>
+    <button
+      type="button"
+      class="save"
+      [class.saved]="saved()"
+      [attr.aria-label]="t(saved() ? 'trip.removeLabel' : 'trip.saveLabel', { city: item.city })"
+      (click)="toggleSaved.emit()"
+    >
+      <mat-icon [svgIcon]="saved() ? 'heart-filled' : 'heart'" />
+    </button>
+  </div>
+
+  <div class="body">
+    <div class="heading">
+      <div>
+        <h3>{{ item.city }}</h3>
+        <p class="country"><mat-icon svgIcon="pin" />{{ t('countries.' + item.country) }}</p>
+      </div>
+      <span class="nights">
+        <mat-icon svgIcon="calendar" />{{ t('units.nights', { count: item.nights }) }}
+      </span>
+    </div>
+
+    <div class="summary">
+      <div>
+        <p class="total-label">{{ t('trip.total') }}</p>
+        <p class="total">{{ item.total | translocoCurrency }}</p>
+      </div>
+      <button
+        matButton
+        type="button"
+        class="view"
+        [attr.aria-label]="t('trip.viewLabel', { city: item.city })"
+        (click)="open.emit()"
+      >
+        {{ t('trip.view') }}
+        <mat-icon svgIcon="arrow" iconPositionEnd />
+      </button>
+    </div>
+  </div>
+</article>

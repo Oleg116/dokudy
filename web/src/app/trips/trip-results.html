@@ -1,0 +1,124 @@
+<section class="container" aria-labelledby="results-heading" *transloco="let t">
+  @let saved = view() === 'saved';
+  @let state = status();
+
+  <div class="top">
+    <div>
+      <p class="eyebrow">{{ t(saved ? 'results.savedEyebrow' : 'results.exploreEyebrow') }}</p>
+      <h2 id="results-heading">
+        {{ t(saved ? 'results.savedTitle' : 'results.exploreTitle') }}
+      </h2>
+      <p class="status" role="status">
+        @if (saved) {
+          {{ t('results.savedStatus', { count: trips().length }) }}
+        } @else if (state === 'success') {
+          {{ t('results.found', { count: trips().length }) }}
+          @if (search.params(); as params) {
+            ·
+            {{
+              t('results.budgetFor', {
+                budget: params.budget | translocoCurrency,
+                count: params.people,
+              })
+            }}
+          }
+          @if (trips()[0]; as first) {
+            ·
+            {{
+              t('results.checkIn', {
+                date: wallClock(first.checkIn) | translocoDate: { day: 'numeric', month: 'long' },
+              })
+            }}
+          }
+        } @else {
+          {{ t('results.' + state + 'Status') }}
+        }
+      </p>
+    </div>
+
+    @if (trips().length > 1) {
+      <mat-form-field class="sort" appearance="outline" subscriptSizing="dynamic">
+        <mat-icon matPrefix svgIcon="swap" />
+        <mat-select
+          [value]="sort()"
+          [aria-label]="t('results.sort.label')"
+          (valueChange)="sort.set($event)"
+        >
+          @for (option of sortOptions; track option) {
+            <mat-option [value]="option">{{ t('results.sort.' + option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+
+  @if (state === 'loading') {
+    <div class="grid" aria-hidden="true">
+      @for (item of skeletons; track item) {
+        <div class="skeleton">
+          <div class="skeleton-cover"></div>
+          <div class="skeleton-body"><span></span><span></span><span></span></div>
+        </div>
+      }
+    </div>
+  } @else if (state === 'error') {
+    <div class="empty" role="alert">
+      <span class="empty-icon"><mat-icon svgIcon="alert" /></span>
+      <h3>{{ t('error.title') }}</h3>
+      <p>{{ t('error.' + search.error()) }}</p>
+      <button matButton="filled" type="button" (click)="search.retry()">
+        {{ t('error.retry') }}
+      </button>
+    </div>
+  } @else if (trips().length > 0) {
+    <div class="grid">
+      @for (trip of trips(); track trip.id) {
+        <app-trip-card
+          [trip]="trip"
+          [saved]="savedTrips.has(trip)"
+          (toggleSaved)="savedTrips.toggle(trip)"
+          (open)="open(trip)"
+        />
+      }
+    </div>
+  } @else {
+    @let kind = empty();
+    @let minimum = minimumBudget() ?? 0 | translocoCurrency;
+    <div class="empty">
+      <span class="empty-icon">
+        <mat-icon [svgIcon]="saved ? 'heart' : kind === 'idle' ? 'compass' : 'search'" />
+      </span>
+      <h3>{{ t('empty.' + kind + '.title') }}</h3>
+      <p>{{ t('empty.' + kind + '.text', { minimum }) }}</p>
+      @switch (kind) {
+        @case ('saved') {
+          <button matButton="filled" type="button" (click)="explore.emit()">
+            {{ t('empty.saved.action') }}
+          </button>
+        }
+        @case ('destination') {
+          <button matButton="filled" type="button" (click)="search.destination.set('')">
+            {{ t('empty.destination.action') }}
+          </button>
+        }
+        @case ('budget') {
+          <button matButton="filled" type="button" (click)="searchWithBudget(minimumBudget() ?? 0)">
+            {{ t('empty.budget.action', { minimum }) }}
+          </button>
+        }
+      }
+    </div>
+  }
+
+  <div class="notes">
+    @for (group of unavailable(); track group.reason) {
+      <p>{{ t('results.unavailable.' + group.reason, { cities: group.cities }) }}</p>
+    }
+    @if (trips().length > 0) {
+      <p>
+        {{ t('results.note') }}
+        <a href="https://transitous.org/sources" target="_blank" rel="noopener">Transitous</a>.
+      </p>
+    }
+  </div>
+</section>

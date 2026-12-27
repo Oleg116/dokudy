@@ -1,0 +1,92 @@
+<form *transloco="let t; prefix: 'form'" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="field">
+    <label for="budget">{{ t('budget') }}</label>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="wallet" />
+      <input
+        matInput
+        id="budget"
+        type="number"
+        inputmode="numeric"
+        min="1"
+        max="1000000"
+        step="1"
+        formControlName="budget"
+      />
+      <mat-error>{{ t('budgetError') }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <span class="label" id="origin-label">{{ t('origin') }}</span>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="start" />
+      <mat-select formControlName="origin" aria-labelledby="origin-label">
+        @if (origins.hasValue()) {
+          @for (origin of origins.value(); track origin.slug) {
+            <mat-option [value]="origin">{{ origin.name }}</mat-option>
+          }
+        }
+      </mat-select>
+      <mat-error>{{ t('originError') }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <label for="destination">{{ t('destination') }}</label>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="pin" />
+      <input
+        matInput
+        id="destination"
+        type="search"
+        autocomplete="off"
+        [placeholder]="t('destinationPlaceholder')"
+        [value]="store.destination()"
+        (input)="filterDestination($event)"
+      />
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <span class="label" id="people-label">{{ t('people') }}</span>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="users" />
+      <mat-select formControlName="people" aria-labelledby="people-label">
+        @for (count of peopleOptions; track count) {
+          <mat-option [value]="count">
+            <ng-container *transloco="let t">{{ t('units.people', { count }) }}</ng-container>
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <span class="label" id="nights-label">{{ t('nights') }}</span>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="calendar" />
+      <!-- canSelectNullableOptions: null is a real choice here, "as long as possible". -->
+      <mat-select formControlName="nights" aria-labelledby="nights-label" canSelectNullableOptions>
+        <mat-option [value]="null">{{ t('nightsAny') }}</mat-option>
+        @for (count of nightsOptions; track count) {
+          <mat-option [value]="count">
+            <ng-container *transloco="let t">{{ t('units.nights', { count }) }}</ng-container>
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <button matButton="filled" type="submit">
+    <mat-icon svgIcon="search" />
+    {{ t('submit') }}
+  </button>
+
+  @if (origins.error()) {
+    <p class="origins-error" role="alert">
+      {{ t('originsFailed') }}
+      <button matButton type="button" (click)="origins.reload()">{{ t('originsRetry') }}</button>
+    </p>
+  }
+</form>
