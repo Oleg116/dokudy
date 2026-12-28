@@ -58,6 +58,21 @@ h2.mat-mdc-dialog-title {
   font-size: 14px;
 }
 
+.warning {
+  --icon-size: 16px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 dl {
   display: grid;
   gap: 8px;

@@ -5,11 +5,18 @@ export interface FoundTrip extends Trip {
   id: string;
   origin: Origin;
   people: number;
+  /** True for a trip restored without its border delays; see saved-trips.storage.ts. */
+  borderDelaysRemoved?: boolean;
 }
 
 export function toFoundTrip(trip: Trip, origin: Origin, people: number): FoundTrip {
   const id = [origin.slug, trip.citySlug, trip.checkIn, trip.nights, people].join('|');
   return { ...trip, id, origin, people };
+}
+
+/** True when the day of departure has passed. */
+export function isOutdated(trip: Trip, today: string): boolean {
+  return trip.checkIn < today;
 }
 
 export type TripSort = 'recommended' | 'low' | 'high' | 'short';

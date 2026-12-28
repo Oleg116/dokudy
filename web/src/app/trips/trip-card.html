@@ -1,9 +1,13 @@
 @let item = trip();
 
-<article class="card" *transloco="let t">
+<article class="card" [class.outdated]="outdated()" *transloco="let t">
   <div class="cover">
     <app-city-cover [slug]="item.citySlug" />
-    <span class="badge">{{ t('trip.left', { amount: item.left | translocoCurrency }) }}</span>
+    @if (outdated()) {
+      <span class="badge outdated">{{ t('trip.outdated') }}</span>
+    } @else {
+      <span class="badge">{{ t('trip.left', { amount: item.left | translocoCurrency }) }}</span>
+    }
     <button
       type="button"
       class="save"
@@ -19,10 +23,12 @@
     <div class="heading">
       <div>
         <h3>{{ item.city }}</h3>
-        <p class="country"><mat-icon svgIcon="pin" />{{ t('countries.' + item.country) }}</p>
+        <p class="country"><mat-icon svgIcon="pin" />{{ item.country | countryName }}</p>
       </div>
       <span class="nights">
-        <mat-icon svgIcon="calendar" />{{ t('units.nights', { count: item.nights }) }}
+        <mat-icon svgIcon="calendar" />
+        {{ wallClock(item.checkIn) | translocoDate: { day: 'numeric', month: 'short' } }} ·
+        {{ t('units.nights', { count: item.nights }) }}
       </span>
     </div>
 

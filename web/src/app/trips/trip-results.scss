@@ -66,6 +66,42 @@ h2 {
   }
 }
 
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+}
+
+// The global prefers-reduced-motion rule in styles.scss stops the pulse.
+.progress-icon {
+  --icon-size: 22px;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.stage {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .empty {
   padding: 48px 20px;
   border: 1px dashed #b5c9bf;

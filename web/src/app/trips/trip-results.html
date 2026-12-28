@@ -10,7 +10,11 @@
       </h2>
       <p class="status" role="status">
         @if (saved) {
-          {{ t('results.savedStatus', { count: trips().length }) }}
+          {{
+            t(savedTrips.persistent() ? 'results.savedStatus' : 'results.savedStatusTemporary', {
+              count: trips().length,
+            })
+          }}
         } @else if (state === 'success') {
           {{ t('results.found', { count: trips().length }) }}
           @if (search.params(); as params) {
@@ -30,6 +34,9 @@
               })
             }}
           }
+        } @else if (search.stage(); as stage) {
+          <!-- Read out from here, because this live region is always on the page. -->
+          <span class="cdk-visually-hidden">{{ t('results.stages.' + stage) }}</span>
         } @else {
           {{ t('results.' + state + 'Status') }}
         }
@@ -53,6 +60,18 @@
   </div>
 
   @if (state === 'loading') {
+    <div class="progress">
+      <span class="progress-icon" aria-hidden="true">
+        <mat-icon [svgIcon]="stageIcons[search.stage() ?? 'cities']" />
+      </span>
+      <div>
+        <!-- Announced by the status above. -->
+        <p class="stage" aria-hidden="true">
+          {{ t('results.stages.' + (search.stage() ?? 'cities')) }}
+        </p>
+        <p class="hint">{{ t('results.stagesHint') }}</p>
+      </div>
+    </div>
     <div class="grid" aria-hidden="true">
       @for (item of skeletons; track item) {
         <div class="skeleton">
@@ -115,6 +134,7 @@
       <p>{{ t('results.unavailable.' + group.reason, { cities: group.cities }) }}</p>
     }
     @if (trips().length > 0) {
+      <p>{{ t('results.availability') }}</p>
       <p>
         {{ t('results.note') }}
         <a href="https://transitous.org/sources" target="_blank" rel="noopener">Transitous</a>.

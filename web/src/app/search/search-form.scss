@@ -16,8 +16,7 @@ form {
   }
 
   @media (min-width: 1200px) {
-    grid-template-columns: 1fr 1.1fr 1fr 1fr 1.1fr auto;
-    gap: 14px;
+    grid-template-columns: repeat(4, 1fr);
     padding: 22px;
   }
 }
@@ -43,10 +42,33 @@ mat-form-field {
   min-width: 0;
 }
 
-// Lines the button up with the inputs, below the 20px label and 6px gap.
+// The button fills the rest of the last row, which has one more field when a custom date is chosen.
 button[type='submit'] {
+  // Lines the button up with the inputs, below the 20px label and 6px gap.
+  --beside-field: 26px;
+
   @media (min-width: 640px) {
-    margin-top: 26px;
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 1200px) {
+    grid-column: span 2;
+    margin-top: var(--beside-field);
+  }
+
+  .with-date & {
+    @media (min-width: 640px) {
+      grid-column: span 1;
+      margin-top: var(--beside-field);
+    }
+
+    @media (min-width: 900px) {
+      grid-column: span 2;
+    }
+
+    @media (min-width: 1200px) {
+      grid-column: span 1;
+    }
   }
 }
 

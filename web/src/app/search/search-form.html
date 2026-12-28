@@ -1,4 +1,9 @@
-<form *transloco="let t; prefix: 'form'" [formGroup]="form" (ngSubmit)="submit()">
+<form
+  *transloco="let t; prefix: 'form'"
+  [formGroup]="form"
+  [class.with-date]="customDate()"
+  (ngSubmit)="submit()"
+>
   <div class="field">
     <label for="budget">{{ t('budget') }}</label>
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -49,6 +54,30 @@
   </div>
 
   <div class="field">
+    <span class="label" id="when-label">{{ t('when') }}</span>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-icon matPrefix svgIcon="calendar" />
+      <mat-select formControlName="when" aria-labelledby="when-label">
+        @for (weekend of weekends(); track weekend.when) {
+          <mat-option [value]="weekend.when">
+            {{ t(weekend.when) }},
+            {{ wallClock(weekend.checkIn) | translocoDate: { day: 'numeric', month: 'short' } }}
+          </mat-option>
+        }
+        <mat-option value="customDate">{{ t('customDate') }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (customDate()) {
+    <div class="field">
+      @defer {
+        <app-date-field [control]="form.controls.date" [min]="minDate()" />
+      }
+    </div>
+  }
+
+  <div class="field">
     <span class="label" id="people-label">{{ t('people') }}</span>
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-icon matPrefix svgIcon="users" />
@@ -65,7 +94,7 @@
   <div class="field">
     <span class="label" id="nights-label">{{ t('nights') }}</span>
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-icon matPrefix svgIcon="calendar" />
+      <mat-icon matPrefix svgIcon="moon" />
       <!-- canSelectNullableOptions: null is a real choice here, "as long as possible". -->
       <mat-select formControlName="nights" aria-labelledby="nights-label" canSelectNullableOptions>
         <mat-option [value]="null">{{ t('nightsAny') }}</mat-option>

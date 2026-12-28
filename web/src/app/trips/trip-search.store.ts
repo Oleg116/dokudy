@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { finalize, map, merge, Subscription, timer } from 'rxjs';
 import { TripApi } from '../api/trip-api';
 import { Origin, TripSearchResponse } from '../api/trip.models';
 import { toFoundTrip } from './found-trip';
@@ -10,13 +10,26 @@ export interface TripSearchParams {
   origin: Origin;
   people: number;
   nights: number | null;
+  /** yyyy-MM-dd */
+  checkIn: string;
 }
+
+/**
+ * What the page says while the user waits. The API does not report its progress,
+ * so the stages follow the usual pace of a first search, and the last one stays until the end.
+ */
+export type SearchStage = 'cities' | 'routes' | 'stays';
+
+const LATER_STAGES: readonly { stage: SearchStage; afterMs: number }[] = [
+  { stage: 'routes', afterMs: 6_000 },
+  { stage: 'stays', afterMs: 25_000 },
+];
 
 export type SearchErrorKey = 'generic' | 'invalid' | 'tooMany' | 'unavailable';
 
 type SearchState =
   | { status: 'idle' }
-  | { status: 'loading' }
+  | { status: 'loading'; stage: SearchStage }
   | { status: 'success'; response: TripSearchResponse }
   | { status: 'error'; error: SearchErrorKey };
 
@@ -36,6 +49,10 @@ export class TripSearchStore {
     const state = this.state();
     return state.status === 'error' ? state.error : null;
   });
+  readonly stage = computed(() => {
+    const state = this.state();
+    return state.status === 'loading' ? state.stage : null;
+  });
   readonly response = computed(() => {
     const state = this.state();
     return state.status === 'success' ? state.response : null;
@@ -51,12 +68,21 @@ export class TripSearchStore {
     // A new search replaces the one still running.
     this.request?.unsubscribe();
     this.params.set(params);
-    this.state.set({ status: 'loading' });
-    this.request = this.api.searchTrips({ ...params, origin: params.origin.slug }).subscribe({
-      next: (response) => this.state.set({ status: 'success', response }),
-      error: (error: HttpErrorResponse) =>
-        this.state.set({ status: 'error', error: toErrorKey(error.status) }),
-    });
+    this.state.set({ status: 'loading', stage: 'cities' });
+
+    const stages = merge(
+      ...LATER_STAGES.map(({ stage, afterMs }) => timer(afterMs).pipe(map(() => stage))),
+    ).subscribe((stage) => this.state.set({ status: 'loading', stage }));
+
+    this.request = this.api
+      .searchTrips({ ...params, origin: params.origin.slug })
+      // Also runs when a new search replaces this one.
+      .pipe(finalize(() => stages.unsubscribe()))
+      .subscribe({
+        next: (response) => this.state.set({ status: 'success', response }),
+        error: (error: HttpErrorResponse) =>
+          this.state.set({ status: 'error', error: toErrorKey(error.status) }),
+      });
   }
 
   retry(): void {

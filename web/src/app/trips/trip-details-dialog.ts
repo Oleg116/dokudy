@@ -10,9 +10,11 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslocoCurrencyPipe, TranslocoDatePipe } from '@jsverse/transloco-locale';
 import { TripApi } from '../api/trip-api';
+import { kyivToday } from '../shared/calendar-date';
+import { CountryNamePipe } from '../shared/country-name';
 import { wallClock } from '../shared/time';
 import { CityCover } from './city-cover';
-import { FoundTrip } from './found-trip';
+import { FoundTrip, isOutdated } from './found-trip';
 import { RouteDetails } from './route-details';
 import { SavedTripsStore } from './saved-trips.store';
 
@@ -21,6 +23,7 @@ import { SavedTripsStore } from './saved-trips.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CityCover,
+    CountryNamePipe,
     MatButton,
     MatDialogClose,
     MatDialogTitle,
@@ -38,6 +41,7 @@ export class TripDetailsDialog {
 
   protected readonly trip = inject<FoundTrip>(MAT_DIALOG_DATA);
   protected readonly savedTrips = inject(SavedTripsStore);
+  protected readonly outdated = isOutdated(this.trip, kyivToday());
   protected readonly wallClock = wallClock;
   protected readonly costs = ['transport', 'stay', 'daily'] as const;
 

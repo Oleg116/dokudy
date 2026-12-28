@@ -11,6 +11,8 @@ export interface TripSearchRequest {
   people: number;
   /** Null means the longest affordable trip. */
   nights: number | null;
+  /** yyyy-MM-dd */
+  checkIn: string;
 }
 
 export interface TripSearchResponse {

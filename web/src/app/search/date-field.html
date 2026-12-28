@@ -1,0 +1,22 @@
+<ng-container *transloco="let t; prefix: 'form'">
+  <label for="date">{{ t('date') }}</label>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <!-- Read-only: the native date adapter cannot parse dates typed in Ukrainian format. -->
+    <input
+      matInput
+      readonly
+      id="date"
+      [errorStateMatcher]="errorState"
+      [formControl]="control()"
+      [placeholder]="t('datePlaceholder')"
+      [min]="min()"
+      [matDatepicker]="picker"
+      (click)="picker.open()"
+    />
+    <mat-datepicker-toggle matSuffix [for]="picker">
+      <mat-icon matDatepickerToggleIcon svgIcon="calendar" />
+    </mat-datepicker-toggle>
+    <mat-datepicker #picker (opened)="open.set(true)" (closed)="open.set(false)" />
+    <mat-error>{{ t('dateError') }}</mat-error>
+  </mat-form-field>
+</ng-container>

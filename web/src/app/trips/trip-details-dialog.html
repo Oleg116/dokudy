@@ -8,7 +8,7 @@
 
   <div class="body">
     <p class="eyebrow">
-      {{ t('countries.' + trip.country) }} · {{ t('units.nights', { count: trip.nights }) }} ·
+      {{ trip.country | countryName }} · {{ t('units.nights', { count: trip.nights }) }} ·
       {{ wallClock(trip.checkIn) | translocoDate: { day: 'numeric', month: 'short' } }} –
       {{ wallClock(trip.checkOut) | translocoDate: { day: 'numeric', month: 'short' } }}
     </p>
@@ -16,6 +16,10 @@
     <p class="text">{{ t('details.from', { origin: trip.origin.name }) }}</p>
     @if (trip.hotel) {
       <p class="text">{{ t('details.hotel', { hotel: trip.hotel }) }}</p>
+    }
+
+    @if (outdated) {
+      <p class="warning"><mat-icon svgIcon="alert" />{{ t('details.outdated') }}</p>
     }
 
     <dl>
@@ -36,20 +40,26 @@
     </dl>
     <p class="text">{{ t('details.note') }}</p>
 
+    @if (trip.borderDelaysRemoved) {
+      <p class="text">{{ t('details.borderDelaysRemoved') }}</p>
+    }
+
     <app-route-details [heading]="t('details.outbound')" [route]="trip.outbound" />
     <app-route-details [heading]="t('details.inbound')" [route]="trip.inbound" />
 
     <div class="actions">
-      <a
-        matButton="filled"
-        [href]="trip.bookingUrl"
-        target="_blank"
-        rel="noopener"
-        (click)="trackBooking()"
-      >
-        {{ t('details.book') }}
-        <mat-icon svgIcon="arrow" iconPositionEnd />
-      </a>
+      @if (!outdated) {
+        <a
+          matButton="filled"
+          [href]="trip.bookingUrl"
+          target="_blank"
+          rel="noopener"
+          (click)="trackBooking()"
+        >
+          {{ t('details.book') }}
+          <mat-icon svgIcon="arrow" iconPositionEnd />
+        </a>
+      }
       @let saved = savedTrips.has(trip);
       <button matButton="outlined" type="button" (click)="savedTrips.toggle(trip)">
         <mat-icon [svgIcon]="saved ? 'heart-filled' : 'heart'" />
