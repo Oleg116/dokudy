@@ -22,6 +22,12 @@ describe('saved trips storage', () => {
     });
   });
 
+  it('reads trips saved before there was a second price', () => {
+    const { withoutArrivalNight, arrivalNightUnavailable, arrivalNightOverBudget, ...old } = trip;
+    localStorage.setItem(SAVED_TRIPS_KEY, JSON.stringify([old]));
+    expect(readSavedTrips()).toHaveLength(1);
+  });
+
   it('keeps our own border estimates', () => {
     const route = structuredClone(trip.outbound);
     route.legs[0].border!.source = 'estimate';
@@ -41,6 +47,7 @@ describe('saved trips storage', () => {
   it.each([
     ['date', { checkIn: '2027-99-99' }],
     ['route', { outbound: { ...trip.outbound, legs: null } }],
+    ['second price', { withoutArrivalNight: { total: 1 } }],
     ['price', { breakdown: { ...trip.breakdown, stay: null } }],
   ])('skips only the trip with a damaged %s', (_, damage) => {
     const damaged = { ...trip, id: 'damaged', ...damage };

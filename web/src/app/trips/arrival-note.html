@@ -1,0 +1,9 @@
+@if (note(); as note) {
+  <p [class.warning]="noRoom()" *transloco="let t; prefix: 'trip.arrival'">
+    <mat-icon [svgIcon]="noRoom() ? 'alert' : 'moon'" />
+    @let date = wallClock(trip().checkIn) | translocoDate: { day: 'numeric', month: 'long' };
+    @let time =
+      arrival() ? (arrival()! | translocoDate: { hour: '2-digit', minute: '2-digit' }) : 'unknown';
+    <span>{{ t(note, { date, time }) }}</span>
+  </p>
+}

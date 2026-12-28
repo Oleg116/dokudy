@@ -5,13 +5,22 @@ export interface Origin {
   name: string;
 }
 
+export interface Destination {
+  slug: string;
+  name: string;
+  /** ISO 3166 country code. */
+  country: string;
+}
+
 export interface TripSearchRequest {
   budget: number;
   origin: string;
+  /** Without it, the API picks the cities. */
+  destination?: string;
   people: number;
-  /** Null means the longest affordable trip. */
+  /** Nights away from home. Null means the longest affordable trip. */
   nights: number | null;
-  /** yyyy-MM-dd */
+  /** The day of departure, yyyy-MM-dd. */
   checkIn: string;
 }
 
@@ -23,7 +32,7 @@ export interface TripSearchResponse {
   datesAssumed: boolean;
 }
 
-export type UnavailableReason = 'noAccommodation' | 'noRoute' | 'sourceFailed';
+export type UnavailableReason = 'noAccommodation' | 'noRoute' | 'notEnoughTime' | 'sourceFailed';
 
 export interface UnavailableCity {
   citySlug: string;
@@ -36,8 +45,9 @@ export interface Trip {
   city: string;
   /** ISO 3166 country code. */
   country: string;
+  /** Nights at the hotel, without any spent on the way there. */
   nights: number;
-  /** yyyy-MM-dd */
+  /** Hotel check-in, yyyy-MM-dd; can be a day after departure. */
   checkIn: string;
   /** yyyy-MM-dd */
   checkOut: string;
@@ -47,6 +57,23 @@ export interface Trip {
   breakdown: { transport: CostItem; stay: CostItem; daily: CostItem };
   outbound: TripRoute;
   inbound: TripRoute;
+  bookingUrl: string;
+  /** The traveller arrives at night, and there is no room until the next day. */
+  arrivalNightUnavailable: boolean;
+  /** The traveller arrives at night, and only a stay from the next day fits the budget. */
+  arrivalNightOverBudget: boolean;
+  /** For an arrival at night: the same trip without a room for that night, if it is cheaper. */
+  withoutArrivalNight: LaterCheckIn | null;
+}
+
+export interface LaterCheckIn {
+  /** yyyy-MM-dd */
+  checkIn: string;
+  nights: number;
+  hotel: string | null;
+  stay: CostItem;
+  total: number;
+  left: number;
   bookingUrl: string;
 }
 

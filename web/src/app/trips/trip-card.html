@@ -32,6 +32,8 @@
       </span>
     </div>
 
+    <app-arrival-note [trip]="item" />
+
     <div class="summary">
       <div>
         <p class="total-label">{{ t('trip.total') }}</p>
@@ -47,6 +49,11 @@
         {{ t('trip.view') }}
         <mat-icon svgIcon="arrow" iconPositionEnd />
       </button>
+      @if (item.withoutArrivalNight; as later) {
+        <p class="later">
+          {{ t('trip.withoutArrivalNight', { total: later.total | translocoCurrency }) }}
+        </p>
+      }
     </div>
   </div>
 </article>

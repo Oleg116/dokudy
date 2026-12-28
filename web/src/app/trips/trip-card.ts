@@ -6,6 +6,7 @@ import { TranslocoCurrencyPipe, TranslocoDatePipe } from '@jsverse/transloco-loc
 import { kyivToday } from '../shared/calendar-date';
 import { CountryNamePipe } from '../shared/country-name';
 import { wallClock } from '../shared/time';
+import { ArrivalNoteLine } from './arrival-note';
 import { CityCover } from './city-cover';
 import { FoundTrip, isOutdated } from './found-trip';
 
@@ -13,6 +14,7 @@ import { FoundTrip, isOutdated } from './found-trip';
   selector: 'app-trip-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ArrivalNoteLine,
     CityCover,
     CountryNamePipe,
     MatButton,

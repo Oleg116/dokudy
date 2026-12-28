@@ -25,12 +25,10 @@
                 count: params.people,
               })
             }}
-          }
-          @if (trips()[0]; as first) {
             ·
             {{
-              t('results.checkIn', {
-                date: wallClock(first.checkIn) | translocoDate: { day: 'numeric', month: 'long' },
+              t('results.departure', {
+                date: wallClock(params.checkIn) | translocoDate: { day: 'numeric', month: 'long' },
               })
             }}
           }
@@ -83,11 +81,14 @@
   } @else if (state === 'error') {
     <div class="empty" role="alert">
       <span class="empty-icon"><mat-icon svgIcon="alert" /></span>
-      <h3>{{ t('error.title') }}</h3>
+      <h3>{{ t(search.error() === 'dates' ? 'error.datesTitle' : 'error.title') }}</h3>
       <p>{{ t('error.' + search.error()) }}</p>
-      <button matButton="filled" type="button" (click)="search.retry()">
-        {{ t('error.retry') }}
-      </button>
+      <!-- The same date would fail again. -->
+      @if (search.error() !== 'dates') {
+        <button matButton="filled" type="button" (click)="search.retry()">
+          {{ t('error.retry') }}
+        </button>
+      }
     </div>
   } @else if (trips().length > 0) {
     <div class="grid">
@@ -108,16 +109,14 @@
         <mat-icon [svgIcon]="saved ? 'heart' : kind === 'idle' ? 'compass' : 'search'" />
       </span>
       <h3>{{ t('empty.' + kind + '.title') }}</h3>
+      @if (kind === 'nothing') {
+        <ng-container [ngTemplateOutlet]="reasons" />
+      }
       <p>{{ t('empty.' + kind + '.text', { minimum }) }}</p>
       @switch (kind) {
         @case ('saved') {
           <button matButton="filled" type="button" (click)="explore.emit()">
             {{ t('empty.saved.action') }}
-          </button>
-        }
-        @case ('destination') {
-          <button matButton="filled" type="button" (click)="search.destination.set('')">
-            {{ t('empty.destination.action') }}
           </button>
         }
         @case ('budget') {
@@ -129,9 +128,17 @@
     </div>
   }
 
-  <div class="notes">
+  <ng-template #reasons>
     @for (group of unavailable(); track group.reason) {
-      <p>{{ t('results.unavailable.' + group.reason, { cities: group.cities }) }}</p>
+      <p class="reason">
+        {{ t('results.unavailable.' + group.reason, { cities: group.cities }) }}
+      </p>
+    }
+  </ng-template>
+
+  <div class="notes">
+    @if (trips().length > 0 || empty() !== 'nothing') {
+      <ng-container [ngTemplateOutlet]="reasons" />
     }
     @if (trips().length > 0) {
       <p>{{ t('results.availability') }}</p>

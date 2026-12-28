@@ -72,10 +72,19 @@ button[type='submit'] {
   }
 }
 
-.origins-error {
+.load-note {
   grid-column: 1 / -1;
-  color: #93000a;
+  color: var(--muted);
   font-size: 14px;
+
+  &.error {
+    color: #93000a;
+  }
+}
+
+.field-error {
+  color: #93000a;
+  font-size: 13px;
 }
 
 input[type='number'] {

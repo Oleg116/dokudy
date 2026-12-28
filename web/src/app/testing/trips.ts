@@ -51,6 +51,9 @@ export function createTrip(overrides: Partial<Trip> = {}): Trip {
     outbound: route,
     inbound: route,
     bookingUrl: 'https://www.booking.com/searchresults.uk.html',
+    arrivalNightUnavailable: false,
+    arrivalNightOverBudget: false,
+    withoutArrivalNight: null,
     ...overrides,
   };
 }

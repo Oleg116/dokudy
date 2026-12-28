@@ -1,4 +1,4 @@
-import { CostItem, Trip, TripLeg, TripRoute } from '../api/trip.models';
+import { CostItem, LaterCheckIn, Trip, TripLeg, TripRoute } from '../api/trip.models';
 import { FoundTrip } from './found-trip';
 
 export const SAVED_TRIPS_KEY = 'dokudy.saved-trips';
@@ -64,7 +64,20 @@ function isFoundTrip(value: unknown): value is FoundTrip {
     isObject<Trip['breakdown']>(breakdown) &&
     [breakdown.transport, breakdown.stay, breakdown.daily].every(isCost) &&
     isRoute(value.outbound) &&
-    isRoute(value.inbound)
+    isRoute(value.inbound) &&
+    // Missing in trips saved before the API had it.
+    (value.withoutArrivalNight == null || isLaterCheckIn(value.withoutArrivalNight))
+  );
+}
+
+function isLaterCheckIn(value: unknown): boolean {
+  return (
+    isObject<LaterCheckIn>(value) &&
+    isDate(value.checkIn) &&
+    (value.hotel === null || isString(value.hotel)) &&
+    isString(value.bookingUrl) &&
+    [value.nights, value.total, value.left].every(isNumber) &&
+    isCost(value.stay)
   );
 }
 

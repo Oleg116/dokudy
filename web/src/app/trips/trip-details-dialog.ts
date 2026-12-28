@@ -13,6 +13,7 @@ import { TripApi } from '../api/trip-api';
 import { kyivToday } from '../shared/calendar-date';
 import { CountryNamePipe } from '../shared/country-name';
 import { wallClock } from '../shared/time';
+import { ArrivalNoteLine } from './arrival-note';
 import { CityCover } from './city-cover';
 import { FoundTrip, isOutdated } from './found-trip';
 import { RouteDetails } from './route-details';
@@ -22,6 +23,7 @@ import { SavedTripsStore } from './saved-trips.store';
   selector: 'app-trip-details-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ArrivalNoteLine,
     CityCover,
     CountryNamePipe,
     MatButton,

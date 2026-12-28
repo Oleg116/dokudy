@@ -13,6 +13,7 @@
       {{ wallClock(trip.checkOut) | translocoDate: { day: 'numeric', month: 'short' } }}
     </p>
     <h2 matDialogTitle>{{ trip.city }}</h2>
+    <app-arrival-note [trip]="trip" />
     <p class="text">{{ t('details.from', { origin: trip.origin.name }) }}</p>
     @if (trip.hotel) {
       <p class="text">{{ t('details.hotel', { hotel: trip.hotel }) }}</p>
@@ -39,6 +40,48 @@
       </div>
     </dl>
     <p class="text">{{ t('details.note') }}</p>
+
+    @if (trip.withoutArrivalNight; as later) {
+      <section class="later">
+        <h3>{{ t('details.later.title') }}</h3>
+        <p>
+          {{
+            t('details.later.text', {
+              date: wallClock(later.checkIn) | translocoDate: { day: 'numeric', month: 'long' },
+              count: later.nights,
+            })
+          }}
+        </p>
+        @if (later.hotel) {
+          <p>{{ t('details.hotel', { hotel: later.hotel }) }}</p>
+        }
+        <dl>
+          <div>
+            <dt>
+              {{ t('details.stay') }}
+              <small>{{ t('details.priceType.' + later.stay.priceType) }}</small>
+            </dt>
+            <dd>{{ later.stay.amount | translocoCurrency }}</dd>
+          </div>
+          <div class="total">
+            <dt>{{ t('details.total', { count: trip.people }) }}</dt>
+            <dd>{{ later.total | translocoCurrency }}</dd>
+          </div>
+        </dl>
+        @if (!outdated) {
+          <a
+            matButton="outlined"
+            [href]="later.bookingUrl"
+            target="_blank"
+            rel="noopener"
+            (click)="trackBooking()"
+          >
+            {{ t('details.later.book') }}
+            <mat-icon svgIcon="arrow" iconPositionEnd />
+          </a>
+        }
+      </section>
+    }
 
     @if (trip.borderDelaysRemoved) {
       <p class="text">{{ t('details.borderDelaysRemoved') }}</p>

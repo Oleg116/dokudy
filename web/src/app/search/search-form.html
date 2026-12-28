@@ -45,11 +45,16 @@
         matInput
         id="destination"
         type="search"
-        autocomplete="off"
+        formControlName="destination"
         [placeholder]="t('destinationPlaceholder')"
-        [value]="store.destination()"
-        (input)="filterDestination($event)"
+        [matAutocomplete]="cities"
       />
+      <mat-autocomplete #cities [displayWith]="cityName">
+        @for (city of suggestions(); track city.slug) {
+          <mat-option [value]="city">{{ city.name }}, {{ city.country | countryName }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-error>{{ t('destinationError') }}</mat-error>
     </mat-form-field>
   </div>
 
@@ -57,7 +62,12 @@
     <span class="label" id="when-label">{{ t('when') }}</span>
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-icon matPrefix svgIcon="calendar" />
-      <mat-select formControlName="when" aria-labelledby="when-label">
+      <mat-select
+        #when
+        formControlName="when"
+        aria-labelledby="when-label"
+        [aria-describedby]="checkInError() ? 'when-error' : ''"
+      >
         @for (weekend of weekends(); track weekend.when) {
           <mat-option [value]="weekend.when">
             {{ t(weekend.when) }},
@@ -67,6 +77,9 @@
         <mat-option value="customDate">{{ t('customDate') }}</mat-option>
       </mat-select>
     </mat-form-field>
+    @if (checkInError(); as error) {
+      <p class="field-error" id="when-error" role="alert">{{ error }}</p>
+    }
   </div>
 
   @if (customDate()) {
@@ -112,8 +125,17 @@
     {{ t('submit') }}
   </button>
 
+  @if (destinations.error()) {
+    <p class="load-note">
+      {{ t('destinationsFailed') }}
+      <button matButton type="button" (click)="destinations.reload()">
+        {{ t('originsRetry') }}
+      </button>
+    </p>
+  }
+
   @if (origins.error()) {
-    <p class="origins-error" role="alert">
+    <p class="load-note error" role="alert">
       {{ t('originsFailed') }}
       <button matButton type="button" (click)="origins.reload()">{{ t('originsRetry') }}</button>
     </p>

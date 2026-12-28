@@ -129,6 +129,12 @@ h3 {
   letter-spacing: -0.045em;
 }
 
+.later {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .view {
   --icon-size: 17px;
   --mat-button-text-label-text-color: var(--accent);

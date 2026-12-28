@@ -78,6 +78,12 @@ html {
     )
   );
 
+  @include mat.autocomplete-overrides(
+    (
+      background-color: #ffffff,
+    )
+  );
+
   @include mat.option-overrides(
     (
       label-text-size: 14px,

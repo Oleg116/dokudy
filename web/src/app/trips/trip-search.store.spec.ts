@@ -6,6 +6,7 @@ import { TripSearchParams, TripSearchStore } from './trip-search.store';
 const params: TripSearchParams = {
   budget: 25000,
   origin: { slug: 'kyiv', name: 'Київ' },
+  destination: null,
   people: 1,
   nights: 2,
   checkIn: '2027-01-08',

@@ -28,18 +28,20 @@
         <span class="mode"><mat-icon [svgIcon]="icons[leg.mode]" /></span>
         <div class="leg">
           <p class="stops">
-            <span>
-              <time>{{
-                wallClock(leg.departure) | translocoDate: { hour: '2-digit', minute: '2-digit' }
-              }}</time>
-              {{ leg.from }}
-            </span>
-            <span>
-              <time>{{
-                wallClock(leg.arrival) | translocoDate: { hour: '2-digit', minute: '2-digit' }
-              }}</time>
-              {{ leg.to }}
-            </span>
+            @for (stop of stops()[$index]; track $index) {
+              @let time =
+                wallClock(stop.time) | translocoDate: { hour: '2-digit', minute: '2-digit' };
+              <span>
+                @if (stop.newDay) {
+                  @let date =
+                    wallClock(stop.time) | translocoDate: { day: 'numeric', month: 'long' };
+                  <time>{{ t('route.timeOnNewDay', { time, date }) }}</time>
+                } @else {
+                  <time>{{ time }}</time>
+                }
+                {{ stop.name }}
+              </span>
+            }
           </p>
           <p class="info">
             {{ t('route.mode.' + leg.mode) }}

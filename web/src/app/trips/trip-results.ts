@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,13 +13,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslocoCurrencyPipe, TranslocoDatePipe } from '@jsverse/transloco-locale';
 import { UnavailableReason } from '../api/trip.models';
-import { countryName } from '../shared/country-name';
 import { IconName } from '../shared/icons';
 import { wallClock } from '../shared/time';
-import { FoundTrip, matchesQuery, sortTrips, TripSort } from './found-trip';
+import { FoundTrip, sortTrips, TripSort } from './found-trip';
 import { SavedTripsStore } from './saved-trips.store';
 import { TripCard } from './trip-card';
 import { TripDetailsDialog } from './trip-details-dialog';
@@ -26,7 +26,7 @@ import { SearchStage, TripSearchStore } from './trip-search.store';
 
 export type View = 'explore' | 'saved';
 
-type EmptyState = 'idle' | 'saved' | 'budget' | 'nothing' | 'destination';
+type EmptyState = 'idle' | 'saved' | 'budget' | 'nothing';
 
 const STAGE_ICONS: Record<SearchStage, IconName> = {
   cities: 'compass',
@@ -34,7 +34,12 @@ const STAGE_ICONS: Record<SearchStage, IconName> = {
   stays: 'wallet',
 };
 
-const REASONS: UnavailableReason[] = ['noAccommodation', 'noRoute', 'sourceFailed'];
+const REASONS: UnavailableReason[] = [
+  'noAccommodation',
+  'noRoute',
+  'notEnoughTime',
+  'sourceFailed',
+];
 
 @Component({
   selector: 'app-trip-results',
@@ -46,6 +51,7 @@ const REASONS: UnavailableReason[] = ['noAccommodation', 'noRoute', 'sourceFaile
     MatOption,
     MatPrefix,
     MatSelect,
+    NgTemplateOutlet,
     TranslocoCurrencyPipe,
     TranslocoDatePipe,
     TranslocoDirective,
@@ -56,7 +62,6 @@ const REASONS: UnavailableReason[] = ['noAccommodation', 'noRoute', 'sourceFaile
 })
 export class TripResults {
   private readonly dialog = inject(MatDialog);
-  private readonly transloco = inject(TranslocoService);
   protected readonly search = inject(TripSearchStore);
   protected readonly savedTrips = inject(SavedTripsStore);
 
@@ -76,12 +81,7 @@ export class TripResults {
 
   protected readonly trips = computed(() => {
     if (this.view() === 'saved') return sortTrips(this.savedTrips.trips(), this.sort());
-    const query = this.search.destination();
-    const lang = this.transloco.activeLang();
-    const found = this.search
-      .trips()
-      .filter((trip) => matchesQuery(`${trip.city} ${countryName(trip.country, lang)}`, query));
-    return sortTrips(found, this.sort());
+    return sortTrips(this.search.trips(), this.sort());
   });
 
   protected readonly minimumBudget = computed(() => this.search.response()?.minimumBudget ?? null);
@@ -89,7 +89,6 @@ export class TripResults {
   protected readonly empty = computed<EmptyState>(() => {
     if (this.view() === 'saved') return 'saved';
     if (this.search.status() === 'idle') return 'idle';
-    if (this.search.trips().length > 0) return 'destination';
     return this.minimumBudget() === null ? 'nothing' : 'budget';
   });
 

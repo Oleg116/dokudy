@@ -4,10 +4,9 @@ header {
 
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 8px;
+  gap: 8px;
   min-height: 68px;
 }
 
@@ -43,6 +42,11 @@ header {
   letter-spacing: -0.07em;
   line-height: 1;
 
+  // The button keeps its aria-label.
+  @media (max-width: 349px) {
+    display: none;
+  }
+
   @media (min-width: 640px) {
     font-size: 29px;
   }
@@ -60,6 +64,20 @@ nav {
   button {
     --icon-size: 17px;
     --mat-button-text-label-text-color: var(--muted);
+
+    white-space: nowrap;
+
+    // Narrow phones: the logo and both buttons have to fit in one row.
+    @media (max-width: 399px) {
+      --mat-button-text-horizontal-padding: 8px;
+      --mat-button-text-with-icon-horizontal-padding: 8px;
+    }
+  }
+
+  mat-icon {
+    @media (max-width: 399px) {
+      display: none;
+    }
   }
 
   .active {
