@@ -18,7 +18,7 @@ public sealed record TripSearchRequest
     [Description("Number of nights, 1 to 30. Without nights or checkOut, the longest affordable trip of up to 7 nights is chosen.")]
     public int? Nights { get; init; }
 
-    [Description("Check-in date. Defaults to the first Friday at least two weeks away.")]
+    [Description("Check-in date. Defaults to the Friday of next week.")]
     public DateOnly? CheckIn { get; init; }
 
     [Description("Check-out date. Requires checkIn.")]

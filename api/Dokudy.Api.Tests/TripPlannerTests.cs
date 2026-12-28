@@ -164,8 +164,9 @@ public class TripPlannerTests
     }
 
     [Theory]
-    [InlineData("2026-12-21", "2027-01-08")] // Monday
-    [InlineData("2026-12-25", "2027-01-08")] // Friday
-    public void Default_check_in_is_a_friday_at_least_two_weeks_away(string today, string expected) =>
+    [InlineData("2026-12-21", "2027-01-01")] // Monday
+    [InlineData("2026-12-25", "2027-01-01")] // Friday
+    [InlineData("2026-12-27", "2027-01-01")] // Sunday
+    public void Default_check_in_is_the_friday_of_next_week(string today, string expected) =>
         Assert.Equal(DateOnly.Parse(expected), TripSearchValidator.DefaultCheckIn(DateOnly.Parse(today)));
 }

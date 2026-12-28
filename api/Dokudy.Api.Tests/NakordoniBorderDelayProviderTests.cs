@@ -15,12 +15,6 @@ public class NakordoniBorderDelayProviderTests
     private static readonly Stop Krakow = new("Krakow", 50.07, 19.95, false);
     private static readonly BorderDelay Estimate = new(180, 600);
 
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Current { get; set; } = now;
-        public override DateTimeOffset GetUtcNow() => Current;
-    }
-
     private sealed class Stub : HttpMessageHandler, IHttpClientFactory
     {
         public List<string> Requests { get; } = [];

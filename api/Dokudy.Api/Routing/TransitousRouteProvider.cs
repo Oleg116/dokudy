@@ -22,6 +22,8 @@ public sealed class TransitousRouteProvider(
     private const double RoadFactor = 1.2;
     private const double LocalBusMaxKm = 25;
     private static readonly TimeSpan CacheFor = TimeSpan.FromHours(12);
+    /// <summary>Short, because today's departures keep leaving.</summary>
+    public static readonly TimeSpan CacheTodayFor = TimeSpan.FromMinutes(15);
     public static readonly TimeOnly DayStart = new(7, 0);
 
     private sealed record CacheEntry(Journey? Route);
@@ -32,18 +34,19 @@ public sealed class TransitousRouteProvider(
         if (cache.TryGetValue(key, out CacheEntry? cached))
             return cached!.Route;
 
-        var routes = (await FetchAsync(from, to, date, ct))
+        var start = KyivTime.NotBefore(date, DayStart, time);
+        var routes = (await FetchAsync(from, to, start, ct))
             .Where(i => i.Legs.All(l => l.Mode != "AIRPLANE") && i.Legs.Any(l => l.Mode != "WALK"))
             .Select(i => ToRoute(i, from, to))
             // Transitous looks past the search window when it finds few routes.
-            .Where(r => DateOnly.FromDateTime(r.Departure.DateTime) == date)
+            .Where(r => r.Departure >= start && DateOnly.FromDateTime(r.Departure.DateTime) == date)
             .ToList();
 
         for (var i = 0; i < routes.Count; i++)
             routes[i] = await AddBorderDelaysAsync(routes[i], ct);
 
         var route = routes.MinBy(r => Score(r, date, arriveSameDay));
-        cache.Set(key, new CacheEntry(route), CacheTime(route));
+        cache.Set(key, new CacheEntry(route), CacheTime(route, date));
         return route;
     }
 
@@ -59,14 +62,14 @@ public sealed class TransitousRouteProvider(
     }
 
     /// <summary>A cached route must not outlive the border statistics it contains.</summary>
-    private TimeSpan CacheTime(Journey? route)
+    private TimeSpan CacheTime(Journey? route, DateOnly date)
     {
         var now = time.GetUtcNow();
         return (route?.Legs ?? [])
             .Select(l => l.BorderDelay?.Statistics?.ValidUntil - now)
             .Where(t => t is not null)
             .Select(t => t!.Value > TimeSpan.Zero ? t.Value : TimeSpan.FromSeconds(1))
-            .Append(CacheFor)
+            .Append(date == KyivTime.Today(time) ? CacheTodayFor : CacheFor)
             .Min();
     }
 
@@ -77,13 +80,13 @@ public sealed class TransitousRouteProvider(
         + (route.ConnectionAtRisk ? 180 : 0)
         + (arriveSameDay && DateOnly.FromDateTime(route.Arrival.DateTime) > date ? 600 : 0);
 
-    private async Task<IReadOnlyList<Itinerary>> FetchAsync(City from, City to, DateOnly date, CancellationToken ct)
+    private async Task<IReadOnlyList<Itinerary>> FetchAsync(City from, City to, DateTimeOffset start, CancellationToken ct)
     {
         var query = new QueryBuilder
         {
             { "fromPlace", Format(from.RoutePoint) },
             { "toPlace", Format(to.RoutePoint) },
-            { "time", ToUtc(date, DayStart) },
+            { "time", ToUtc(start) },
             { "maxPreTransitTime", MaxWalkSeconds },
             { "maxPostTransitTime", MaxWalkSeconds },
             { "searchWindow", "61200" },
@@ -104,8 +107,8 @@ public sealed class TransitousRouteProvider(
         }
     }
 
-    public static string ToUtc(DateOnly date, TimeOnly time) =>
-        TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(time), KyivTime.Zone).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+    public static string ToUtc(DateTimeOffset time) =>
+        time.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
     private static string Format(GeoPoint p) => string.Create(CultureInfo.InvariantCulture, $"{p.Latitude},{p.Longitude}");
 

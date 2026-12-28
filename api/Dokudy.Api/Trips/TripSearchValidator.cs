@@ -54,10 +54,10 @@ public static class TripSearchValidator
                 request.CheckIn ?? DefaultCheckIn(today), request.CheckIn is null, request.IncludeDailyCosts), errors);
     }
 
-    /// <summary>The first Friday at least two weeks away.</summary>
+    /// <summary>The Friday of next week, so next weekend.</summary>
     public static DateOnly DefaultCheckIn(DateOnly today)
     {
-        var date = today.AddDays(14);
-        return date.AddDays(((int)DayOfWeek.Friday - (int)date.DayOfWeek + 7) % 7);
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        return monday.AddDays(7 + 4);
     }
 }

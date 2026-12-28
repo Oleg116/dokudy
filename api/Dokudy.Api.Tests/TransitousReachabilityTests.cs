@@ -23,10 +23,11 @@ public class TransitousReachabilityTests
         }
     }
 
-    private static TransitousReachability Provider(Stub stub)
+    private static TransitousReachability Provider(Stub stub, Clock? clock = null)
     {
         City[] cities = [Lviv, new("krakow", "Краків", "PL", 50.07, 19.95, new("Krakow", 1, 1)), new("paris", "Париж", "FR", 48.86, 2.35, new("Paris", 1, 1))];
-        return new(stub, new MemoryCache(new MemoryCacheOptions()), new CityCatalog(new(2026, 12, 21), FakeRoutes.Estimates, cities));
+        return new(stub, new MemoryCache(new MemoryCacheOptions()), new CityCatalog(new(2026, 12, 21), FakeRoutes.Estimates, cities),
+            clock ?? new Clock(new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero)));
     }
 
     private static Task<IReadOnlyDictionary<string, TimeSpan>> Get(TransitousReachability provider) =>
@@ -45,6 +46,15 @@ public class TransitousReachabilityTests
         // Morning and evening departures, asked once.
         Assert.Equal(["05", "16"], stub.Requests.Select(r => Uri.UnescapeDataString(r.Query)
             .Split("one=49.84;23.99&many=50.07;19.95,48.86;2.35&time=2027-01-08T")[1][..2]));
+    }
+
+    [Fact]
+    public async Task Late_today_one_question_is_enough()
+    {
+        var stub = new Stub("""{"transit_durations":[[],[]]}""");
+        await Get(Provider(stub, new Clock(new(2027, 1, 8, 18, 0, 0, TimeSpan.Zero))));
+
+        Assert.Contains("time=2027-01-08T18%3A00%3A00Z", Assert.Single(stub.Requests).Query);
     }
 
     [Theory]

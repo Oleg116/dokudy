@@ -18,7 +18,7 @@ public interface IReachabilityProvider
 }
 
 /// <summary>Asks Transitous about every city at once, which takes seconds instead of a request per city.</summary>
-public sealed class TransitousReachability(IHttpClientFactory http, IMemoryCache cache, CityCatalog catalog) : IReachabilityProvider
+public sealed class TransitousReachability(IHttpClientFactory http, IMemoryCache cache, CityCatalog catalog, TimeProvider time) : IReachabilityProvider
 {
     /// <summary>The server rejects longer lists.</summary>
     private const int MaxCitiesPerRequest = 128;
@@ -34,21 +34,24 @@ public sealed class TransitousReachability(IHttpClientFactory http, IMemoryCache
             return cached!;
 
         var destinations = catalog.Cities.Where(c => c.Destination is not null && c.Slug != origin.Slug);
+        // Later today both departures can turn into "now".
+        var starts = Departures.Select(at => KyivTime.NotBefore(date, at, time)).Distinct().ToList();
         var answers = await Task.WhenAll(destinations.Chunk(MaxCitiesPerRequest)
-            .SelectMany(c => Departures.Select(time => FetchAsync(origin, c, date, time, ct))));
+            .SelectMany(c => starts.Select(start => FetchAsync(origin, c, start, ct))));
         var reachable = answers.SelectMany(a => a).GroupBy(r => r.Slug).ToDictionary(g => g.Key, g => g.Min(r => r.Time));
 
-        cache.Set(key, (IReadOnlyDictionary<string, TimeSpan>)reachable, CacheFor);
+        cache.Set(key, (IReadOnlyDictionary<string, TimeSpan>)reachable,
+            date == KyivTime.Today(time) ? TransitousRouteProvider.CacheTodayFor : CacheFor);
         return reachable;
     }
 
-    private async Task<IEnumerable<(string Slug, TimeSpan Time)>> FetchAsync(City origin, City[] cities, DateOnly date, TimeOnly departure, CancellationToken ct)
+    private async Task<IEnumerable<(string Slug, TimeSpan Time)>> FetchAsync(City origin, City[] cities, DateTimeOffset start, CancellationToken ct)
     {
         var query = new QueryBuilder
         {
             { "one", Format(origin.RoutePoint) },
             { "many", string.Join(',', cities.Select(c => Format(c.RoutePoint))) },
-            { "time", TransitousRouteProvider.ToUtc(date, departure) },
+            { "time", TransitousRouteProvider.ToUtc(start) },
             { "maxTravelTime", MaxTravelTime.TotalMinutes.ToString(CultureInfo.InvariantCulture) },
             { "maxPreTransitTime", TransitousRouteProvider.MaxWalkSeconds },
             { "maxPostTransitTime", TransitousRouteProvider.MaxWalkSeconds },

@@ -44,8 +44,22 @@ public class TransitousRouteProviderTests
 
     private static readonly CityCatalog Catalog = new(new(2026, 12, 21), FakeRoutes.Estimates, [Lviv, Krakow]);
 
-    private static TransitousRouteProvider Provider(Stub stub) => new(stub, new MemoryCache(new MemoryCacheOptions()),
-        Catalog, new EstimatedBorderDelayProvider(Catalog), TimeProvider.System);
+    private static TransitousRouteProvider Provider(Stub stub, Clock? clock = null) => new(stub, new MemoryCache(new MemoryCacheOptions()),
+        Catalog, new EstimatedBorderDelayProvider(Catalog), clock ?? new Clock(new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero)));
+
+    [Fact]
+    public async Task Departures_already_gone_today_are_not_offered()
+    {
+        var stub = new Stub(Plan(
+            [Leg("LONG_DISTANCE", Lv, Kr, "08:00", "12:00")],
+            [Leg("LONG_DISTANCE", Lv, Kr, "14:00", "20:00")]));
+        var clock = new Clock(new(2027, 1, 8, 9, 0, 0, TimeSpan.Zero));
+
+        var journey = await Find(stub, Provider(stub, clock));
+
+        Assert.Equal(14, journey!.Departure.UtcDateTime.Hour);
+        Assert.Contains("time=2027-01-08T09%3A00%3A00Z", Assert.Single(stub.Requests));
+    }
 
     [Fact]
     public async Task Legs_carry_local_times_border_and_fares()
