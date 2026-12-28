@@ -1,0 +1,19 @@
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: dokudy
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/origins
+    envVars:
+      - key: LITEAPI_KEY
+        sync: false # Entered in the Render dashboard
+      - key: NAKORDONI_KEY
+        sync: false
+      # Transitous asks published apps for a contact.
+      - key: Transitous__UserAgent
+        value: dokudy/0.1 (+https://github.com/Oleg116/dokudy)
+      # Behind Render's proxy the connection address is the proxy's, not the visitor's.
+      - key: ClientIpHeader
+        value: CF-Connecting-IP

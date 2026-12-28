@@ -84,11 +84,14 @@ builder.Services.AddSingleton<IEventStore>(services => new SqliteEventStore(Path
     builder.Environment.ContentRootPath,
     services.GetRequiredService<IConfiguration>()["Events:DatabasePath"] ?? "App_Data/events.db")));
 
+// Set only behind a proxy that overwrites this header; otherwise clients could forge it.
+var clientIpHeader = builder.Configuration["ClientIpHeader"];
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("per-client", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        (string.IsNullOrEmpty(clientIpHeader) ? null : context.Request.Headers[clientIpHeader].FirstOrDefault())
+            ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
 });
 
@@ -96,6 +99,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// The Docker image puts the built frontend in wwwroot; in development "ng serve" hosts it.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())

@@ -18,6 +18,10 @@ Tests:
 cd api && dotnet test
 ```
 
+## Deployment
+
+The `Dockerfile` builds the frontend and the API into one image. `render.yaml` describes a free [Render](https://render.com) service: create a Blueprint from this repository and enter the API keys when asked. A free service sleeps after 15 minutes without visitors, takes about a minute to wake up, and loses its cache and statistics when it does.
+
 ## Where prices come from
 
 - **Accommodation**: LiteAPI, the cheapest offer for the given dates. With a sandbox key the price is marked `sandbox` and may differ from the real one. Prices are requested in euros (LiteAPI returns fewer Ukrainian hotels for hryvnia) and converted at the National Bank of Ukraine rate. Cached for 30 minutes.

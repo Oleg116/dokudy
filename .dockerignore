@@ -1,0 +1,11 @@
+.git
+**/.env
+**/.env.*
+**/bin
+**/obj
+**/TestResults
+**/App_Data
+**/node_modules
+**/dist
+**/.angular
+**/.DS_Store
