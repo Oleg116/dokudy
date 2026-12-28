@@ -6,7 +6,7 @@ namespace Dokudy.Api.Trips;
 
 /// <summary>Prices trips and picks the ones that fit the budget.</summary>
 public sealed class TripPlanner(
-    CityCatalog catalog, IStayPriceProvider stays, IRouteProvider routes, ILogger<TripPlanner> logger)
+    CityCatalog catalog, DestinationShortlist shortlist, IStayPriceProvider stays, IRouteProvider routes, ILogger<TripPlanner> logger)
 {
     /// <summary>Longest trip suggested when no length is given.</summary>
     public const int MaxSuggestedNights = 7;
@@ -20,9 +20,8 @@ public sealed class TripPlanner(
     /// <exception cref="SourceException">The sources failed for every city.</exception>
     public async Task<TripSearchResponse> SearchAsync(TripQuery query, CancellationToken ct = default)
     {
-        var results = await Task.WhenAll(catalog.Cities
-            .Where(c => c.Destination is not null && c.Slug != query.Origin.Slug)
-            .Select(c => SearchCityAsync(query, c, ct)));
+        var cities = await shortlist.PickAsync(query, ct);
+        var results = await Task.WhenAll(cities.Select(c => SearchCityAsync(query, c, ct)));
 
         if (results.Length > 0 && results.All(r => r is { Trip: null, Reason: UnavailableReason.SourceFailed }))
             throw new SourceException("The sources failed for every city.");
@@ -54,32 +53,37 @@ public sealed class TripPlanner(
 
     /// <summary>
     /// Estimates the length from a short stay, then confirms it with a real price.
-    /// This usually takes two or three requests per city instead of seven.
+    /// The way back is only looked up for the final length.
     /// </summary>
     private async Task<Result> FindLongestAsync(TripQuery query, City city, CancellationToken ct)
     {
-        var probe = await BuildAsync(query, city, ProbeNights, ct);
-        if (probe is { Trip: null, Reason: UnavailableReason.NoRoute })
-            return probe;
+        var stay = stays.GetCheapestAsync(city, query.People, query.CheckIn, ProbeNights, ct);
+        var there = routes.FindAsync(query.Origin, city, query.CheckIn, arriveSameDay: true, ct);
+        await Task.WhenAll(stay, there);
+        if (there.Result is null)
+            return new(city, null, UnavailableReason.NoRoute);
 
-        var nights = probe.Trip is null ? 1 : Math.Clamp(Guess(query, probe.Trip), 1, MaxSuggestedNights);
-        Result? last = null;
+        var nights = stay.Result is null ? 1 : Math.Clamp(Guess(query, city, stay.Result, there.Result), 1, MaxSuggestedNights);
+        Result? last = null, missing = null;
         for (; nights >= 1; nights--)
         {
-            var result = nights == ProbeNights ? probe : await BuildAsync(query, city, nights, ct);
+            var result = await BuildAsync(query, city, nights, ct);
             if (result.Trip is { Left: >= 0 })
                 return result;
-            if (result.Trip is not null)
+            if (result.Trip is null)
+                missing ??= result;
+            else
                 last = result;
         }
-        return last ?? probe;
+        return last ?? missing!;
     }
 
-    private static int Guess(TripQuery query, Trip probe)
+    private static int Guess(TripQuery query, City city, StayQuote stay, Journey there)
     {
-        var dailyPerDay = (decimal)probe.Breakdown.Daily.Amount / (ProbeNights + 1);
-        var perNight = (decimal)probe.Breakdown.Stay.Amount / ProbeNights + dailyPerDay;
-        return (int)Math.Floor(Math.Min((query.Budget - probe.Breakdown.Transport.Amount - dailyPerDay) / perNight, MaxSuggestedNights));
+        var tickets = 2 * query.People * there.Legs.Sum(l => l.FarePerPerson);
+        var dailyPerDay = query.IncludeDailyCosts ? city.Destination!.DailyPerPerson * query.People : 0;
+        var perNight = stay.Amount / ProbeNights + dailyPerDay;
+        return (int)Math.Floor(Math.Min((query.Budget - tickets - dailyPerDay) / perNight, MaxSuggestedNights));
     }
 
     private async Task<Result> BuildAsync(TripQuery query, City city, int nights, CancellationToken ct)
@@ -90,7 +94,8 @@ public sealed class TripPlanner(
         var checkOut = query.CheckIn.AddDays(nights);
         var there = await routes.FindAsync(query.Origin, city, query.CheckIn, arriveSameDay: true, ct);
         var back = there is null ? null : await routes.FindAsync(city, query.Origin, checkOut, arriveSameDay: false, ct);
-        if (there is null || back is null)
+        // On a short trip far away, the way back can leave before the traveller arrives.
+        if (there is null || back is null || back.Departure <= there.Arrival)
             return new(city, null, UnavailableReason.NoRoute);
 
         var info = city.Destination!;

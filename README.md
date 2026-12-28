@@ -22,6 +22,14 @@ cd api && dotnet test
 
 The `Dockerfile` builds the frontend and the API into one image. `render.yaml` describes a free [Render](https://render.com) service: create a Blueprint from this repository and enter the API keys when asked. A free service sleeps after 15 minutes without visitors, takes about a minute to wake up, and loses its cache and statistics when it does.
 
+## How cities are chosen
+
+1. [Transitous](https://transitous.org/sources) says which of the 100 cities in `data/` can be reached from the origin on that day, and how fast. It is asked twice, for a morning and an evening start.
+2. Cities whose rough cost is over the budget are dropped. The rest are ranked by popularity and travel time, with at most four per country while there is a choice.
+3. The best 12 get a real route and accommodation price.
+
+If Transitous does not answer the first question, distance is used instead.
+
 ## Where prices come from
 
 - **Accommodation**: LiteAPI, the cheapest offer for the given dates. With a sandbox key the price is marked `sandbox` and may differ from the real one. Prices are requested in euros (LiteAPI returns fewer Ukrainian hotels for hryvnia) and converted at the National Bank of Ukraine rate. Cached for 30 minutes.
@@ -37,6 +45,10 @@ Bus delays come from [Nakordoni](https://nakordoni.eu) when `NAKORDONI_KEY` is s
 
 Nakordoni's terms: keep the data for 24 hours at most, show `updatedAt` and a visible "Data by nakordoni.eu" link next to it, and say that it is an estimate, not official information.
 
+## data/destinations.json
+
+Cities that can only be visited: coordinates from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), `popularity` is the number of Wikipedia languages with an article about the city. `countries` holds our estimates in UAH: daily costs per person, and a cheap room per night, which is only used for choosing cities. The frontend needs a name for every country in this file.
+
 ## data/cities.json
 
 - `hub`: main station that routes start and end at;
@@ -48,7 +60,7 @@ Nakordoni's terms: keep the data for 24 hours at most, show `updatedAt` and a vi
 
 A city without a `destination` block can only be a starting point; one with `originAllowed: false` can only be a destination.
 
-A LiteAPI sandbox key allows 5 requests per second and Transitous slows down under load, so the first search for a set of dates can take 30 seconds or more. With a production key, raise `LiteApi:RequestsPerSecond` in `appsettings.json`.
+A LiteAPI sandbox key allows 5 requests per second. Transitous answers about ten requests at once and then one every three seconds, so the first search for a set of dates can take a minute. It also asks to be contacted before sending more than about 720 requests a day; a new search takes up to 26. With a production key, raise `LiteApi:RequestsPerSecond` in `appsettings.json`.
 
 ## Statistics
 

@@ -17,6 +17,8 @@ public sealed class NakordoniBorderDelayProvider(
     private const double RoadFactor = 1.2;
     private const double BusKmPerHour = 65;
     private const int HoursAround = 2;
+    /// <summary>A longer way round means the bus uses a crossing we have no data for, e.g. to Moldova.</summary>
+    private const double MaxDetour = 1.25;
 
     /// <summary>Of the five hours around the crossing; fewer known values say too little.</summary>
     private const int MinKnownHours = 3;
@@ -42,6 +44,10 @@ public sealed class NakordoniBorderDelayProvider(
 
         // The timetable does not name the crossing, so take the one with the smallest detour.
         var crossing = catalog.Transport.BorderCrossings.MinBy(c => KmTo(leg.From, c) + KmTo(leg.To, c))!;
+        if (KmTo(leg.From, crossing) + KmTo(leg.To, crossing) > Geo.DistanceKm(
+                leg.From.Latitude, leg.From.Longitude, leg.To.Latitude, leg.To.Longitude) * RoadFactor * MaxDetour)
+            return estimate;
+
         var statistics = await GetStatisticsAsync(leg.From.InUkraine ? crossing.ExitId : crossing.EntryId, ct);
         if (statistics is null)
             return estimate;

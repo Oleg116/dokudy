@@ -3,7 +3,7 @@ using Dokudy.Api.Routing;
 
 namespace Dokudy.Api.Tests;
 
-/// <summary>A five-hour direct train for 500 each way, with no network access.</summary>
+/// <summary>A direct train, five hours by default, for 500 each way, with no network access.</summary>
 public sealed class FakeRoutes : IRouteProvider
 {
     public static readonly TransportEstimates Estimates = new(
@@ -12,11 +12,13 @@ public sealed class FakeRoutes : IRouteProvider
         [new("Краківець", 49.967, 23.116, "exit", "entry"), new("Чоп", 48.416, 22.170, "far", "far")]);
 
     public Func<City, bool> Missing { get; set; } = _ => false;
+    public double Hours { get; set; } = 5;
+    public DateOnly? NoWayBackOn { get; set; }
 
     public Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, CancellationToken ct)
     {
         var departure = new DateTimeOffset(date.ToDateTime(new(9, 0)), TimeSpan.FromHours(2));
-        return Task.FromResult(Missing(to) ? null : new Journey([new Leg(LegMode.Train, "1", null,
-            new(from.Name, 0, 0, true), new(to.Name, 0, 0, true), departure, departure.AddHours(5), 500)]));
+        return Task.FromResult(Missing(to) || date == NoWayBackOn ? null : new Journey([new Leg(LegMode.Train, "1", null,
+            new(from.Name, 0, 0, true), new(to.Name, 0, 0, true), departure, departure.AddHours(Hours), 500)]));
     }
 }

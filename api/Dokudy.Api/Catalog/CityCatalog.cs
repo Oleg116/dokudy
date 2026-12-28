@@ -5,10 +5,11 @@ namespace Dokudy.Api.Catalog;
 /// <summary>A city. Without a <see cref="Destination"/> it can only be a starting point.</summary>
 /// <param name="Country">ISO 3166 country code, e.g. UA.</param>
 /// <param name="OriginAllowed">Whether a trip can start here.</param>
+/// <param name="Popularity">Number of Wikipedia languages with an article about the city.</param>
 /// <param name="Hub">Main station routes start and end at. Defaults to the city centre.</param>
 public sealed record City(
     string Slug, string Name, string Country, double Latitude, double Longitude,
-    DestinationInfo? Destination = null, bool OriginAllowed = true, GeoPoint? Hub = null)
+    DestinationInfo? Destination = null, bool OriginAllowed = true, GeoPoint? Hub = null, int Popularity = 0)
 {
     public GeoPoint RoutePoint => Hub ?? new GeoPoint(Latitude, Longitude);
 }
@@ -19,6 +20,10 @@ public sealed record GeoPoint(double Latitude, double Longitude);
 /// <param name="DailyPerPerson">Estimate: food and local transport per person per day, UAH.</param>
 /// <param name="SearchRadius">Accommodation search radius from the city centre, metres.</param>
 public sealed record DestinationInfo(string BookingQuery, decimal DailyPerPerson, int SearchRadius);
+
+/// <summary>Our estimates for a country, UAH.</summary>
+/// <param name="RoomPerNight">Cheap room for two. Only used to choose which cities to price.</param>
+public sealed record CountryEstimate(decimal DailyPerPerson, decimal RoomPerNight);
 
 /// <summary>Ticket and border estimates, used until there is a source for them.</summary>
 /// <param name="BorderCrossings">Crossings used by scheduled buses.</param>
@@ -46,18 +51,43 @@ public sealed record BorderStatistics(string Crossing, DateTimeOffset UpdatedAt,
 
 public sealed record CityCatalog(DateOnly UpdatedAt, TransportEstimates Transport, IReadOnlyList<City> Cities)
 {
+    public IReadOnlyDictionary<string, CountryEstimate> Countries { get; init; } = new Dictionary<string, CountryEstimate>();
+
     public City? Find(string slug) =>
         Cities.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.OrdinalIgnoreCase));
 
-    public static CityCatalog Load(string path)
+    /// <param name="citiesPath">Starting points and hand-tuned destinations.</param>
+    /// <param name="destinationsPath">Cities that can only be visited, with estimates per country.</param>
+    public static CityCatalog Load(string citiesPath, string destinationsPath)
     {
-        using var stream = File.OpenRead(path);
-        var catalog = JsonSerializer.Deserialize<CityCatalog>(stream, JsonSerializerOptions.Web)
-            ?? throw new InvalidDataException($"City catalog is empty: {path}");
+        var catalog = Read<CityCatalog>(citiesPath);
+        var abroad = Read<DestinationFile>(destinationsPath);
+        catalog = catalog with
+        {
+            Countries = abroad.Countries,
+            Cities = [.. catalog.Cities, .. abroad.Cities.Select(c => new City(
+                c.Slug, c.Name, c.Country, c.Latitude, c.Longitude,
+                new DestinationInfo(c.BookingQuery, abroad.Countries[c.Country].DailyPerPerson, DefaultSearchRadius),
+                OriginAllowed: false, Popularity: c.Popularity))]
+        };
 
         if (catalog.Cities.DistinctBy(c => c.Slug).Count() != catalog.Cities.Count)
             throw new InvalidDataException("City catalog contains a duplicate slug.");
 
         return catalog;
     }
+
+    private const int DefaultSearchRadius = 8000;
+
+    private static T Read<T>(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize<T>(stream, JsonSerializerOptions.Web)
+            ?? throw new InvalidDataException($"File is empty: {path}");
+    }
+
+    private sealed record DestinationFile(
+        IReadOnlyDictionary<string, CountryEstimate> Countries, IReadOnlyList<DestinationCity> Cities);
+    private sealed record DestinationCity(
+        string Slug, string Name, string Country, double Latitude, double Longitude, int Popularity, string BookingQuery);
 }

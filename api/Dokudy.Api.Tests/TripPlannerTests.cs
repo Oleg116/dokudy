@@ -22,7 +22,8 @@ public class TripPlannerTests
     private Task<TripSearchResponse> Search(int budget, int people = 1, int? nights = 4, bool daily = true)
     {
         var catalog = new CityCatalog(FakeStays.Updated, FakeRoutes.Estimates, [Home, Cheap, Pricey, OriginOnly]);
-        var planner = new TripPlanner(catalog, _stays, _routes, NullLogger<TripPlanner>.Instance);
+        var shortlist = new DestinationShortlist(catalog, new FakeReachability(catalog), NullLogger<DestinationShortlist>.Instance);
+        var planner = new TripPlanner(catalog, shortlist, _stays, _routes, NullLogger<TripPlanner>.Instance);
         return planner.SearchAsync(new(budget, Home, people, nights, CheckIn, false, daily), TestContext.Current.CancellationToken);
     }
 
@@ -102,6 +103,23 @@ public class TripPlannerTests
 
         Assert.Equal(new UnavailableCity("pricey", "Pricey", UnavailableReason.NoRoute), Assert.Single(response.Unavailable));
         Assert.Equal("cheap", Assert.Single(response.Trips).CitySlug);
+    }
+
+    [Fact]
+    public async Task Trip_that_ends_before_it_starts_is_not_offered()
+    {
+        _routes.Hours = 30;
+
+        Assert.Empty((await Search(900_000, nights: 1)).Trips);
+        Assert.NotEmpty((await Search(900_000, nights: 2)).Trips);
+    }
+
+    [Fact]
+    public async Task Without_nights_a_missing_way_back_shortens_the_trip()
+    {
+        _routes.NoWayBackOn = CheckIn.AddDays(5);
+
+        Assert.Equal(4, (await Search(4700, nights: null)).Trips.Single(t => t.CitySlug == "cheap").Nights);
     }
 
     [Fact]

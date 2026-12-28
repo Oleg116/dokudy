@@ -38,7 +38,8 @@ public sealed class ApiTests : IDisposable
             .UseEnvironment("Development")
             .UseSetting("LITEAPI_KEY", "test")
             .UseSetting("NAKORDONI_KEY", "test")
-            .ConfigureTestServices(s => s.AddSingleton<IEventStore>(_events).AddSingleton<IStayPriceProvider>(_stays).AddSingleton<IRouteProvider>(new FakeRoutes())));
+            .ConfigureTestServices(s => s.AddSingleton<IEventStore>(_events).AddSingleton<IStayPriceProvider>(_stays).AddSingleton<IRouteProvider>(new FakeRoutes())
+                .AddSingleton<IReachabilityProvider, FakeReachability>()));
         _client = _factory.CreateClient();
     }
 

@@ -16,10 +16,13 @@ public sealed class TransitousRouteProvider(
 {
     public const string HttpClientName = "transitous";
 
+    /// <summary>Longest walk to the first and from the last stop. The default 15 minutes misses many bus stations.</summary>
+    public const string MaxWalkSeconds = "1800";
+
     private const double RoadFactor = 1.2;
     private const double LocalBusMaxKm = 25;
     private static readonly TimeSpan CacheFor = TimeSpan.FromHours(12);
-    private static readonly TimeOnly DayStart = new(7, 0);
+    public static readonly TimeOnly DayStart = new(7, 0);
 
     private sealed record CacheEntry(Journey? Route);
 
@@ -76,12 +79,13 @@ public sealed class TransitousRouteProvider(
 
     private async Task<IReadOnlyList<Itinerary>> FetchAsync(City from, City to, DateOnly date, CancellationToken ct)
     {
-        var start = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(DayStart), KyivTime.Zone);
         var query = new QueryBuilder
         {
             { "fromPlace", Format(from.RoutePoint) },
             { "toPlace", Format(to.RoutePoint) },
-            { "time", start.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) },
+            { "time", ToUtc(date, DayStart) },
+            { "maxPreTransitTime", MaxWalkSeconds },
+            { "maxPostTransitTime", MaxWalkSeconds },
             { "searchWindow", "61200" },
             { "numItineraries", "10" },
             { "maxItineraries", "15" },
@@ -99,6 +103,9 @@ public sealed class TransitousRouteProvider(
             throw new SourceException($"Transitous returned no route {from.Slug}-{to.Slug}.", e);
         }
     }
+
+    public static string ToUtc(DateOnly date, TimeOnly time) =>
+        TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(time), KyivTime.Zone).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
     private static string Format(GeoPoint p) => string.Create(CultureInfo.InvariantCulture, $"{p.Latitude},{p.Longitude}");
 

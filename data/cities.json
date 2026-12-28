@@ -81,6 +81,7 @@
   "cities": [
     {
       "slug": "kyiv",
+      "popularity": 235,
       "name": "Київ",
       "latitude": 50.4501,
       "longitude": 30.5234,
@@ -97,6 +98,7 @@
     },
     {
       "slug": "lviv",
+      "popularity": 154,
       "name": "Львів",
       "latitude": 49.8397,
       "longitude": 24.0297,
@@ -113,6 +115,7 @@
     },
     {
       "slug": "odesa",
+      "popularity": 153,
       "name": "Одеса",
       "latitude": 46.4825,
       "longitude": 30.7233,
@@ -129,6 +132,7 @@
     },
     {
       "slug": "ivano-frankivsk",
+      "popularity": 89,
       "name": "Івано-Франківськ",
       "latitude": 48.9226,
       "longitude": 24.7111,
@@ -145,6 +149,7 @@
     },
     {
       "slug": "yaremche",
+      "popularity": 40,
       "name": "Яремче",
       "latitude": 48.453,
       "longitude": 24.556,
@@ -161,6 +166,7 @@
     },
     {
       "slug": "bukovel",
+      "popularity": 21,
       "name": "Буковель",
       "latitude": 48.364,
       "longitude": 24.4,
@@ -173,6 +179,7 @@
     },
     {
       "slug": "slavske",
+      "popularity": 18,
       "name": "Славське",
       "latitude": 48.847,
       "longitude": 23.446,
@@ -189,6 +196,7 @@
     },
     {
       "slug": "truskavets",
+      "popularity": 47,
       "name": "Трускавець",
       "latitude": 49.2786,
       "longitude": 23.505,
@@ -205,6 +213,7 @@
     },
     {
       "slug": "uzhhorod",
+      "popularity": 91,
       "name": "Ужгород",
       "latitude": 48.6208,
       "longitude": 22.2879,
@@ -221,6 +230,7 @@
     },
     {
       "slug": "mukachevo",
+      "popularity": 59,
       "name": "Мукачево",
       "latitude": 48.4392,
       "longitude": 22.7178,
@@ -237,6 +247,7 @@
     },
     {
       "slug": "chernivtsi",
+      "popularity": 92,
       "name": "Чернівці",
       "latitude": 48.2915,
       "longitude": 25.9403,
@@ -253,6 +264,7 @@
     },
     {
       "slug": "ternopil",
+      "popularity": 91,
       "name": "Тернопіль",
       "latitude": 49.5535,
       "longitude": 25.5948,
@@ -269,6 +281,7 @@
     },
     {
       "slug": "kamianets-podilskyi",
+      "popularity": 70,
       "name": "Кам'янець-Подільський",
       "latitude": 48.6845,
       "longitude": 26.5856,
@@ -285,6 +298,7 @@
     },
     {
       "slug": "lutsk",
+      "popularity": 91,
       "name": "Луцьк",
       "latitude": 50.7472,
       "longitude": 25.3254,
@@ -301,6 +315,7 @@
     },
     {
       "slug": "vinnytsia",
+      "popularity": 94,
       "name": "Вінниця",
       "latitude": 49.2331,
       "longitude": 28.4682,
@@ -361,6 +376,7 @@
     },
     {
       "slug": "krakow",
+      "popularity": 156,
       "name": "Краків",
       "country": "PL",
       "latitude": 50.0614,
@@ -378,6 +394,7 @@
     },
     {
       "slug": "warsaw",
+      "popularity": 247,
       "name": "Варшава",
       "country": "PL",
       "latitude": 52.2297,
@@ -395,6 +412,7 @@
     },
     {
       "slug": "prague",
+      "popularity": 225,
       "name": "Прага",
       "country": "CZ",
       "latitude": 50.0755,
@@ -412,6 +430,7 @@
     },
     {
       "slug": "budapest",
+      "popularity": 218,
       "name": "Будапешт",
       "country": "HU",
       "latitude": 47.4979,

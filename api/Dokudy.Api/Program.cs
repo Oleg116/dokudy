@@ -34,24 +34,30 @@ builder.Services.AddOpenApi(o => o.AddDocumentTransformer((document, _, _) =>
 }));
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton(CityCatalog.Load(Path.Combine(AppContext.BaseDirectory, "data", "cities.json")));
+builder.Services.AddSingleton(CityCatalog.Load(
+    Path.Combine(AppContext.BaseDirectory, "data", "cities.json"),
+    Path.Combine(AppContext.BaseDirectory, "data", "destinations.json")));
 builder.Services.AddMemoryCache();
+
+// Includes the time in the queue; ThrottlingHandler limits the request itself.
+var queueTimeout = TimeSpan.FromMinutes(3);
 
 var liteApiLimiter = ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("LiteApi:RequestsPerSecond", 3));
 builder.Services.AddHttpClient(LiteApiStayPriceProvider.HttpClientName, c =>
     {
         c.BaseAddress = new Uri("https://api.liteapi.travel/");
         c.DefaultRequestHeaders.Add("X-API-Key", liteApiKey);
-        c.Timeout = TimeSpan.FromSeconds(30);
+        c.Timeout = queueTimeout;
     })
     .AddHttpMessageHandler(() => new ThrottlingHandler(liteApiLimiter));
 
-var transitousLimiter = ThrottlingHandler.CreateLimiter(builder.Configuration.GetValue("Transitous:RequestsPerSecond", 2));
+// Transitous answers about ten requests at once, then one every three seconds, so parallel requests gain nothing.
+var transitousLimiter = ThrottlingHandler.CreateQueue();
 builder.Services.AddHttpClient(TransitousRouteProvider.HttpClientName, c =>
     {
         c.BaseAddress = new Uri("https://api.transitous.org/");
         c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Transitous:UserAgent"] ?? "trip-budget-prototype/0.1");
-        c.Timeout = TimeSpan.FromSeconds(30);
+        c.Timeout = queueTimeout;
     })
     .AddHttpMessageHandler(() => new ThrottlingHandler(transitousLimiter));
 
@@ -70,7 +76,7 @@ builder.Services.AddHttpClient(NakordoniBorderDelayProvider.HttpClientName, c =>
         c.BaseAddress = new Uri("https://nakordoni.eu/api/v1/data/");
         c.DefaultRequestHeaders.Authorization = new("Bearer", nakordoniKey);
         c.DefaultRequestHeaders.UserAgent.ParseAdd("trip-budget-prototype/0.1");
-        c.Timeout = TimeSpan.FromSeconds(30);
+        c.Timeout = queueTimeout;
     })
     .AddHttpMessageHandler(() => new ThrottlingHandler(nakordoniLimiter));
 // The key is optional: without it border delays are estimates.
@@ -79,6 +85,8 @@ if (string.IsNullOrWhiteSpace(nakordoniKey))
 else
     builder.Services.AddSingleton<IBorderDelayProvider, NakordoniBorderDelayProvider>();
 builder.Services.AddSingleton<IRouteProvider, TransitousRouteProvider>();
+builder.Services.AddSingleton<IReachabilityProvider, TransitousReachability>();
+builder.Services.AddSingleton<DestinationShortlist>();
 builder.Services.AddSingleton<TripPlanner>();
 builder.Services.AddSingleton<IEventStore>(services => new SqliteEventStore(Path.Combine(
     builder.Environment.ContentRootPath,

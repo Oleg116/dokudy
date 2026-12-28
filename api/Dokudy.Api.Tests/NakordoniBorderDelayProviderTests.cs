@@ -95,6 +95,16 @@ public class NakordoniBorderDelayProviderTests
     }
 
     [Fact]
+    public async Task Bus_that_does_not_pass_a_known_crossing_keeps_the_estimate()
+    {
+        var stub = new Stub();
+        var toMoldova = Bus() with { From = new("Kyiv", 50.44, 30.49, true), To = new("Chisinau", 47.01, 28.86, false) };
+
+        Assert.Null((await Get(Provider(stub), toMoldova)).Statistics);
+        Assert.Empty(stub.Requests);
+    }
+
+    [Fact]
     public async Task Direction_decides_the_checkpoint()
     {
         var stub = new Stub();
