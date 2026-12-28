@@ -1,7 +1,29 @@
 # https://render.com/docs/blueprint-spec
 services:
+  # Static sites never sleep, so the page opens at once while the API wakes up.
   - type: web
     name: dokudy
+    runtime: static
+    # Render serves a file before applying a rewrite, so the form gets its cities even while the API sleeps.
+    buildCommand: >-
+      cd web && npm ci && npm run build && mkdir dist/web/browser/api &&
+      node -p "JSON.stringify(require('../data/cities.json').cities.filter(c => c.originAllowed !== false).map(({ slug, name }) => ({ slug, name })))"
+      > dist/web/browser/api/origins
+    staticPublishPath: ./web/dist/web/browser
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    headers:
+      - path: /api/origins
+        name: Content-Type
+        value: application/json
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://dokudy-api.onrender.com/api/*
+
+  - type: web
+    name: dokudy-api
     runtime: docker
     plan: free
     region: frankfurt
