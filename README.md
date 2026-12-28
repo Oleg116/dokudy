@@ -28,7 +28,9 @@ The `Dockerfile` builds the frontend and the API into one image. `render.yaml` d
 2. Cities whose rough cost is over the budget are dropped. The rest are ranked by popularity and travel time, with at most four per country while there is a choice.
 3. The best 12 get a real route and accommodation price.
 
-If Transitous does not answer the first question, distance is used instead.
+If Transitous does not answer the first question, distance is used instead. A search with `destination` skips all this and prices one city.
+
+`checkIn` in a request is the day the trip starts. When the way there takes a night, the hotel is booked from the day of arrival, and `checkIn` and `nights` of the trip say so. Arriving between midnight and 5:00, the traveller gets two prices: with a room for the rest of that night, and without it in `withoutArrivalNight`. If there is no room that night, or the trip only fits the budget without it, the stay starts the next day and `arrivalNightUnavailable` or `arrivalNightOverBudget` is true. A trip needs a night at the hotel and at least 12 hours in the city. Timetables end a few months ahead; later dates are rejected with an error on `checkIn`.
 
 ## Where prices come from
 

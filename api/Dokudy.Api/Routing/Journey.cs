@@ -23,6 +23,8 @@ public sealed record Journey(IReadOnlyList<Leg> Legs)
 {
     public DateTimeOffset Departure => Legs[0].Departure;
     public DateTimeOffset Arrival => Legs[^1].Arrival;
+    /// <summary>Arrival with a usual border delay.</summary>
+    public DateTimeOffset LikelyArrival => Arrival.AddMinutes(LikelyMinutes - ScheduledMinutes);
     public int Transfers => Math.Max(0, Legs.Count(l => l.Mode != LegMode.Walk) - 1);
     public int ScheduledMinutes => (int)(Arrival - Departure).TotalMinutes;
     public int LikelyMinutes => ScheduledMinutes + ExtraMinutes(d => d.LikelyMinutes);
@@ -45,12 +47,12 @@ public sealed record Journey(IReadOnlyList<Leg> Legs)
             if (Legs[i].BorderDelay is not { } delay)
                 continue;
 
-            var walk = Legs.Skip(i + 1).TakeWhile(l => l.Mode == LegMode.Walk).Sum(l => (l.Arrival - l.Departure).TotalMinutes);
-            var next = Legs.Skip(i + 1).FirstOrDefault(l => l.Mode != LegMode.Walk);
-            // Missing a city bus is not a missed connection.
-            yield return (delay, next is null or { Mode: LegMode.Local }
+            // Missing a city bus is not a missed connection, but the ride takes time from the change.
+            var between = Legs.Skip(i + 1).TakeWhile(l => l.Mode is LegMode.Walk or LegMode.Local).ToList();
+            var next = Legs.ElementAtOrDefault(i + 1 + between.Count);
+            yield return (delay, next is null
                 ? null
-                : (int)((next.Departure - Legs[i].Arrival).TotalMinutes - walk));
+                : (int)((next.Departure - Legs[i].Arrival).TotalMinutes - between.Sum(l => (l.Arrival - l.Departure).TotalMinutes)));
         }
     }
 }
@@ -59,6 +61,7 @@ public interface IRouteProvider
 {
     /// <summary>The most convenient route on the given day, or null when there is none.</summary>
     /// <param name="arriveSameDay">Prefer routes that arrive on that day, e.g. in time for check-in.</param>
+    /// <param name="notBefore">Earliest departure, when it matters.</param>
     /// <exception cref="Pricing.SourceException">The route source failed.</exception>
-    Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, CancellationToken ct);
+    Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, DateTimeOffset? notBefore, CancellationToken ct);
 }

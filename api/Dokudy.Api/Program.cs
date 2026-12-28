@@ -130,6 +130,14 @@ api.MapGet("/origins", (CityCatalog catalog) => catalog.Cities.Where(c => c.Orig
     .WithName("GetOrigins")
     .WithSummary("Cities a trip can start from");
 
+api.MapGet("/destinations", (CityCatalog catalog) => catalog.Cities
+        .Where(c => c.Destination is not null)
+        .OrderByDescending(c => c.Popularity)
+        .Select(c => new Destination(c.Slug, c.Name, c.Country)))
+    .WithTags("Trips")
+    .WithName("GetDestinations")
+    .WithSummary("Cities that can be searched for, best known first");
+
 api.MapPost("/trips/search", async (
         TripSearchRequest request,
         [FromHeader(Name = "X-Session-Id"), Description("Random session ID for anonymous statistics.")] Guid? sessionId,
@@ -144,6 +152,13 @@ api.MapPost("/trips/search", async (
         try
         {
             response = await planner.SearchAsync(query, ct);
+        }
+        catch (NoTimetableException)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["checkIn"] = ["На ці дати ще немає розкладу. Оберіть ближчу дату."]
+            });
         }
         catch (SourceException e)
         {
@@ -198,6 +213,9 @@ api.MapPost("/events", async (TrackEventRequest request, CityCatalog catalog, IE
 app.Run();
 
 public sealed record Origin(string Slug, string Name);
+
+/// <param name="Country">ISO 3166 country code.</param>
+public sealed record Destination(string Slug, string Name, string Country);
 
 public enum ClientEventType { Visit, BookingClick }
 

@@ -41,4 +41,9 @@ public class JourneyTests
     [Fact]
     public void Missing_a_city_bus_is_not_a_risk() =>
         Assert.Equal((230, 290, 410, false), Times(Leg(0, 200, Delay), Leg(210, 230, mode: LegMode.Local)));
+
+    [Fact]
+    public void City_transport_on_the_way_to_the_next_train_eats_into_the_change() =>
+        // 70 minutes between trains, 20 of them on the metro.
+        Assert.True(new Journey([Leg(0, 200, Delay), Leg(205, 225, mode: LegMode.Local), Leg(270, 400)]).ConnectionAtRisk);
 }

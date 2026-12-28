@@ -12,16 +12,19 @@ public sealed record TripSearchRequest
     [Description("Starting city, a slug from GET /api/origins.")]
     public required string Origin { get; init; }
 
+    [Description("Only this city, a slug from GET /api/destinations. Without it the best cities within the budget are chosen.")]
+    public string? Destination { get; init; }
+
     [Description("Number of adults, 1 to 8.")]
     public int People { get; init; } = 1;
 
-    [Description("Number of nights, 1 to 30. Without nights or checkOut, the longest affordable trip of up to 7 nights is chosen.")]
+    [Description("Nights away from home, 1 to 30, including any spent on the way there. Without nights or checkOut, the longest affordable trip of up to 7 nights is chosen.")]
     public int? Nights { get; init; }
 
-    [Description("Check-in date. Defaults to the Friday of next week.")]
+    [Description("The day the trip starts. Defaults to the Friday of next week.")]
     public DateOnly? CheckIn { get; init; }
 
-    [Description("Check-out date. Requires checkIn.")]
+    [Description("The day of the way back. Requires checkIn.")]
     public DateOnly? CheckOut { get; init; }
 
     [Description("Whether to include food and local transport.")]
@@ -35,12 +38,33 @@ public sealed record TripSearchRequest
 public sealed record TripSearchResponse(
     IReadOnlyList<Trip> Trips, int? MinimumBudget, IReadOnlyList<UnavailableCity> Unavailable, bool DatesAssumed);
 
-public enum UnavailableReason { NoAccommodation, NoRoute, SourceFailed }
+public enum UnavailableReason
+{
+    NoAccommodation,
+    NoRoute,
+    /// <summary>The way takes so long that almost no time would be left in the city.</summary>
+    NotEnoughTime,
+    SourceFailed
+}
 
 public sealed record UnavailableCity(string CitySlug, string City, UnavailableReason Reason);
 
+/// <param name="Nights">Nights at the hotel; a night on the way there is not one of them.</param>
+/// <param name="CheckIn">Hotel check-in: the day after departure when the way there takes a night.</param>
 /// <param name="Hotel">Hotel the stay price is based on.</param>
-/// <param name="Outbound">The way there, on the check-in date.</param>
+/// <param name="ArrivalNightUnavailable">
+/// True when the traveller arrives between midnight and 5:00 and there is no room for the rest of that night,
+/// so the stay starts the next day.
+/// </param>
+/// <param name="ArrivalNightOverBudget">
+/// True when the traveller arrives between midnight and 5:00 and the trip only fits the budget without a room for
+/// the rest of that night, so the stay starts the next day.
+/// </param>
+/// <param name="WithoutArrivalNight">
+/// Set when the traveller arrives between midnight and 5:00: the same trip without a room for the rest of that night,
+/// if that is cheaper.
+/// </param>
+/// <param name="Outbound">The way there, on the first day of the trip.</param>
 /// <param name="Inbound">The way back, on the check-out date.</param>
 public sealed record Trip(
     string CitySlug,
@@ -55,7 +79,16 @@ public sealed record Trip(
     TripBreakdown Breakdown,
     TripRoute Outbound,
     TripRoute Inbound,
-    string BookingUrl);
+    string BookingUrl,
+    bool ArrivalNightUnavailable,
+    bool ArrivalNightOverBudget,
+    LaterCheckIn? WithoutArrivalNight);
+
+/// <summary>What changes when the hotel is booked from the next day.</summary>
+/// <param name="Stay">Accommodation for the remaining nights.</param>
+/// <param name="Total">Total for the whole trip.</param>
+public sealed record LaterCheckIn(
+    DateOnly CheckIn, int Nights, string? Hotel, CostItem Stay, int Total, int Left, string BookingUrl);
 
 /// <param name="Transport">All tickets there and back; the sum of the leg prices.</param>
 /// <param name="Stay">Accommodation for all nights.</param>

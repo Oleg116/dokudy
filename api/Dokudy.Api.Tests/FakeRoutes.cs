@@ -13,12 +13,13 @@ public sealed class FakeRoutes : IRouteProvider
 
     public Func<City, bool> Missing { get; set; } = _ => false;
     public double Hours { get; set; } = 5;
+    public TimeOnly DepartsAt { get; set; } = new(9, 0);
     public DateOnly? NoWayBackOn { get; set; }
 
-    public Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, CancellationToken ct)
+    public Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, DateTimeOffset? notBefore, CancellationToken ct)
     {
-        var departure = new DateTimeOffset(date.ToDateTime(new(9, 0)), TimeSpan.FromHours(2));
-        return Task.FromResult(Missing(to) || date == NoWayBackOn ? null : new Journey([new Leg(LegMode.Train, "1", null,
+        var departure = new DateTimeOffset(date.ToDateTime(DepartsAt), TimeSpan.FromHours(2));
+        return Task.FromResult(Missing(to) || date == NoWayBackOn || departure < notBefore ? null : new Journey([new Leg(LegMode.Train, "1", null,
             new(from.Name, 0, 0, true), new(to.Name, 0, 0, true), departure, departure.AddHours(Hours), 500)]));
     }
 }

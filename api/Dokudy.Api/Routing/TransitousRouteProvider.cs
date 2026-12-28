@@ -20,23 +20,28 @@ public sealed class TransitousRouteProvider(
     public const string MaxWalkSeconds = "1800";
 
     private const double RoadFactor = 1.2;
-    private const double LocalBusMaxKm = 25;
+    private const double LocalMaxKm = 25;
     private static readonly TimeSpan CacheFor = TimeSpan.FromHours(12);
     /// <summary>Short, because today's departures keep leaving.</summary>
     public static readonly TimeSpan CacheTodayFor = TimeSpan.FromMinutes(15);
     public static readonly TimeOnly DayStart = new(7, 0);
 
-    private sealed record CacheEntry(Journey? Route);
+    public async Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, DateTimeOffset? notBefore, CancellationToken ct) =>
+        (await GetAllAsync(from, to, date, ct))
+            .Where(r => notBefore is null || r.Departure >= notBefore)
+            .MinBy(r => Score(r, date, arriveSameDay));
 
-    public async Task<Journey?> FindAsync(City from, City to, DateOnly date, bool arriveSameDay, CancellationToken ct)
+    private async Task<IReadOnlyList<Journey>> GetAllAsync(City from, City to, DateOnly date, CancellationToken ct)
     {
-        var key = $"route:{from.Slug}:{to.Slug}:{date:yyyy-MM-dd}:{arriveSameDay}";
-        if (cache.TryGetValue(key, out CacheEntry? cached))
-            return cached!.Route;
+        var key = $"route:{from.Slug}:{to.Slug}:{date:yyyy-MM-dd}";
+        if (cache.TryGetValue(key, out IReadOnlyList<Journey>? cached))
+            return cached!;
 
         var start = KyivTime.NotBefore(date, DayStart, time);
         var routes = (await FetchAsync(from, to, start, ct))
             .Where(i => i.Legs.All(l => l.Mode != "AIRPLANE") && i.Legs.Any(l => l.Mode != "WALK"))
+            // Without a time zone the local times would be wrong.
+            .Where(i => i.Legs.All(l => IsKnownZone(l.From.Tz) && IsKnownZone(l.To.Tz)))
             .Select(i => ToRoute(i, from, to))
             // Transitous looks past the search window when it finds few routes.
             .Where(r => r.Departure >= start && DateOnly.FromDateTime(r.Departure.DateTime) == date)
@@ -45,9 +50,8 @@ public sealed class TransitousRouteProvider(
         for (var i = 0; i < routes.Count; i++)
             routes[i] = await AddBorderDelaysAsync(routes[i], ct);
 
-        var route = routes.MinBy(r => Score(r, date, arriveSameDay));
-        cache.Set(key, new CacheEntry(route), CacheTime(route, date));
-        return route;
+        cache.Set(key, (IReadOnlyList<Journey>)routes, CacheTime(routes, date));
+        return routes;
     }
 
     private async Task<Journey> AddBorderDelaysAsync(Journey route, CancellationToken ct)
@@ -61,11 +65,11 @@ public sealed class TransitousRouteProvider(
         return new Journey(legs);
     }
 
-    /// <summary>A cached route must not outlive the border statistics it contains.</summary>
-    private TimeSpan CacheTime(Journey? route, DateOnly date)
+    /// <summary>Cached routes must not outlive the border statistics they contain.</summary>
+    private TimeSpan CacheTime(IEnumerable<Journey> routes, DateOnly date)
     {
         var now = time.GetUtcNow();
-        return (route?.Legs ?? [])
+        return routes.SelectMany(r => r.Legs)
             .Select(l => l.BorderDelay?.Statistics?.ValidUntil - now)
             .Where(t => t is not null)
             .Select(t => t!.Value > TimeSpan.Zero ? t.Value : TimeSpan.FromSeconds(1))
@@ -127,7 +131,7 @@ public sealed class TransitousRouteProvider(
         var from = new Stop(leg.From.Name == "START" ? origin.Name : leg.From.Name, leg.From.Lat, leg.From.Lon, IsUkraine(fromZone));
         var to = new Stop(leg.To.Name == "END" ? destination.Name : leg.To.Name, leg.To.Lat, leg.To.Lon, IsUkraine(toZone));
         var km = Geo.DistanceKm(from.Latitude, from.Longitude, to.Latitude, to.Longitude) * RoadFactor;
-        var mode = ToMode(leg.Mode, km);
+        var mode = ToMode(leg.Mode, km, from.InUkraine != to.InUkraine);
 
         // Foreign feeds list Ukrainian trains under their own operator.
         var carrier = mode == LegMode.Train && from.InUkraine && to.InUkraine ? "Укрзалізниця" : leg.AgencyName;
@@ -149,13 +153,16 @@ public sealed class TransitousRouteProvider(
         return rate.Base + rate.PerKm * km;
     }
 
-    private static LegMode ToMode(string mode, double km) => mode switch
+    private static LegMode ToMode(string mode, double km, bool crossesBorder) => mode switch
     {
         "WALK" => LegMode.Walk,
-        "HIGHSPEED_RAIL" or "LONG_DISTANCE" or "NIGHT_RAIL" or "REGIONAL_RAIL" or "REGIONAL_FAST_RAIL" or "SUBURBAN" or "RAIL" => LegMode.Train,
-        "COACH" or "BUS" when km > LocalBusMaxKm => LegMode.Bus,
+        "HIGHSPEED_RAIL" or "LONG_DISTANCE" or "NIGHT_RAIL" or "REGIONAL_RAIL" or "REGIONAL_FAST_RAIL" or "SUBURBAN" or "RAIL"
+            when km > LocalMaxKm || crossesBorder => LegMode.Train,
+        "COACH" or "BUS" when km > LocalMaxKm => LegMode.Bus,
         _ => LegMode.Local
     };
+
+    private static bool IsKnownZone(string? zone) => zone is null || TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _);
 
     private static bool IsUkraine(string zone) => zone is "Europe/Kyiv" or "Europe/Kiev" or "Europe/Uzhgorod" or "Europe/Zaporozhye";
 

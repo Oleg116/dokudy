@@ -8,13 +8,18 @@ services:
     buildCommand: >-
       cd web && npm ci && npm run build && mkdir dist/web/browser/api &&
       node -p "JSON.stringify(require('../data/cities.json').cities.filter(c => c.originAllowed !== false).map(({ slug, name }) => ({ slug, name })))"
-      > dist/web/browser/api/origins
+      > dist/web/browser/api/origins &&
+      node -p "JSON.stringify([...require('../data/cities.json').cities.filter(c => c.destination), ...require('../data/destinations.json').cities].sort((a, b) => b.popularity - a.popularity).map(({ slug, name, country }) => ({ slug, name, country })))"
+      > dist/web/browser/api/destinations
     staticPublishPath: ./web/dist/web/browser
     envVars:
       - key: NODE_VERSION
         value: "24"
     headers:
       - path: /api/origins
+        name: Content-Type
+        value: application/json
+      - path: /api/destinations
         name: Content-Type
         value: application/json
     routes:

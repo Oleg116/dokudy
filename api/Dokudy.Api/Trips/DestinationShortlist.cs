@@ -8,9 +8,12 @@ namespace Dokudy.Api.Trips;
 /// Narrows the catalog down to the cities worth pricing in detail, which takes several slow requests per city.
 /// Uses real travel times and rough prices.
 /// </summary>
-public sealed class DestinationShortlist(CityCatalog catalog, IReachabilityProvider reachability, ILogger<DestinationShortlist> logger)
+public sealed class DestinationShortlist(CityCatalog catalog, IReachabilityProvider reachability, TimeProvider time, ILogger<DestinationShortlist> logger)
 {
     public const int MaxCities = 12;
+    /// <summary>Timetables are published a few months ahead; closer than this, they are always there.</summary>
+    private const int TimetableDays = 30;
+
     /// <summary>Keeps one country from filling the list.</summary>
     public const int MaxPerCountry = 4;
 
@@ -21,15 +24,21 @@ public sealed class DestinationShortlist(CityCatalog catalog, IReachabilityProvi
 
     private sealed record Candidate(City City, decimal Cost, double Score);
 
+    public bool MayLackTimetable(TripQuery query) => query.CheckIn > KyivTime.Today(time).AddDays(TimetableDays);
+
+    /// <summary>An empty list means nothing can be reached on that day.</summary>
     public async Task<IReadOnlyList<City>> PickAsync(TripQuery query, CancellationToken ct)
     {
         var cities = catalog.Cities.Where(c => c.Destination is not null && c.Slug != query.Origin.Slug).ToList();
+        if (query.Destination is { } wanted)
+            return MayLackTimetable(query) && (await GetTimesAsync(query, cities, ct)).Count == 0 ? [] : [wanted];
+
         var times = await GetTimesAsync(query, cities, ct);
 
         // Without a length, one night is the cheapest trip that can still fit.
         var nights = query.Nights ?? 1;
-        // Arrive before half of the shortest stay is gone.
-        var latest = query.Nights is { } n ? TimeSpan.FromHours(12 + 12 * n) : TimeSpan.MaxValue;
+        // Arrive by midnight before the last night, or there is no night left to spend there.
+        var latest = query.Nights is { } n ? TimeSpan.FromHours(24 * n - TransitousRouteProvider.DayStart.Hour) : TimeSpan.MaxValue;
 
         var candidates = cities
             .Where(c => times.TryGetValue(c.Slug, out var time) && time <= latest)

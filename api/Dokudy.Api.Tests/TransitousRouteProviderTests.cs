@@ -40,12 +40,51 @@ public class TransitousRouteProviderTests
         $$"""{"itineraries":[{{string.Join(',', itineraries.Select(l => $$"""{"legs":[{{string.Join(',', l)}}]}"""))}}]}""";
 
     private static Task<Journey?> Find(Stub stub, TransitousRouteProvider? provider = null) =>
-        (provider ?? Provider(stub)).FindAsync(Lviv, Krakow, new(2027, 1, 8), true, TestContext.Current.CancellationToken);
+        (provider ?? Provider(stub)).FindAsync(Lviv, Krakow, new(2027, 1, 8), true, null, TestContext.Current.CancellationToken);
 
     private static readonly CityCatalog Catalog = new(new(2026, 12, 21), FakeRoutes.Estimates, [Lviv, Krakow]);
 
     private static TransitousRouteProvider Provider(Stub stub, Clock? clock = null) => new(stub, new MemoryCache(new MemoryCacheOptions()),
         Catalog, new EstimatedBorderDelayProvider(Catalog), clock ?? new Clock(new(2026, 12, 21, 10, 0, 0, TimeSpan.Zero)));
+
+    [Fact]
+    public async Task Short_ride_on_a_city_train_is_local_transport()
+    {
+        const string nearKr = """{"name":"Plaszow","lat":50.03,"lon":19.98,"tz":"Europe/Warsaw"}""";
+        var journey = await Find(new Stub(Plan([
+            Leg("LONG_DISTANCE", Lv, nearKr, "08:00", "14:00"),
+            Leg("SUBURBAN", nearKr, Kr, "14:10", "14:14")])));
+
+        Assert.Equal([LegMode.Train, LegMode.Local], journey!.Legs.Select(l => l.Mode));
+        Assert.Equal(70, journey.Legs[1].FarePerPerson);
+    }
+
+    [Fact]
+    public async Task Departures_before_the_wanted_time_are_skipped_without_asking_again()
+    {
+        var stub = new Stub(Plan(
+            [Leg("LONG_DISTANCE", Lv, Kr, "08:00", "12:00")],
+            [Leg("LONG_DISTANCE", Lv, Kr, "14:00", "20:00")]));
+        var provider = Provider(stub);
+        await Find(stub, provider);
+
+        var later = await provider.FindAsync(Lviv, Krakow, new(2027, 1, 8), true,
+            new DateTimeOffset(2027, 1, 8, 10, 0, 0, TimeSpan.Zero), TestContext.Current.CancellationToken);
+
+        Assert.Equal(14, later!.Departure.UtcDateTime.Hour);
+        Assert.Single(stub.Requests);
+    }
+
+    [Fact]
+    public async Task Route_with_an_unknown_time_zone_is_skipped()
+    {
+        const string odd = """{"name":"Odd","lat":49.9,"lon":22,"tz":"Mars/Olympus"}""";
+        var journey = await Find(new Stub(Plan(
+            [Leg("LONG_DISTANCE", Lv, odd, "08:00", "09:00"), Leg("LONG_DISTANCE", odd, Kr, "09:10", "10:00")],
+            [Leg("LONG_DISTANCE", Lv, Kr, "10:00", "18:00")])));
+
+        Assert.Equal(10, Assert.Single(journey!.Legs).Departure.UtcDateTime.Hour);
+    }
 
     [Fact]
     public async Task Departures_already_gone_today_are_not_offered()

@@ -17,7 +17,7 @@ public class DestinationShortlistTests
         var catalog = new CityCatalog(FakeStays.Updated, FakeRoutes.Estimates, [Home, .. cities]);
         var reachability = new FakeReachability(catalog);
         setUp?.Invoke(reachability);
-        var shortlist = new DestinationShortlist(catalog, reachability, NullLogger<DestinationShortlist>.Instance);
+        var shortlist = new DestinationShortlist(catalog, reachability, new Clock(new(2027, 1, 20, 12, 0, 0, TimeSpan.Zero)), NullLogger<DestinationShortlist>.Instance);
         var picked = await shortlist.PickAsync(
             new(budget, Home, 1, nights, new(2027, 1, 30), false, true), TestContext.Current.CancellationToken);
         return [.. picked.Select(c => c.Slug)];

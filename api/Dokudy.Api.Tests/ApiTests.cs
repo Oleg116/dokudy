@@ -90,6 +90,9 @@ public sealed class ApiTests : IDisposable
         { """{"budget":0,"origin":"kyiv"}""", "budget" },
         { """{"budget":9000,"origin":"atlantis"}""", "origin" },
         { """{"budget":9000,"origin":"krakow"}""", "origin" },
+        { """{"budget":9000,"origin":"kyiv","destination":"atlantis"}""", "destination" },
+        { """{"budget":9000,"origin":"kyiv","destination":"poltava"}""", "destination" },
+        { """{"budget":9000,"origin":"kyiv","destination":"kyiv"}""", "destination" },
         { """{"budget":9000,"origin":"kyiv","people":9}""", "people" },
         { """{"budget":9000,"origin":"kyiv","nights":0}""", "nights" },
         { """{"budget":9000,"origin":"kyiv","checkIn":"2020-01-01"}""", "checkIn" },
@@ -125,7 +128,7 @@ public sealed class ApiTests : IDisposable
     {
         Assert.Contains("swagger-ui", await _client.GetStringAsync("/swagger/index.html", Ct));
         var document = await _client.GetFromJsonAsync<JsonElement>("/openapi/v1.json", Ct);
-        Assert.Equal(["/api/events", "/api/origins", "/api/trips/search"],
+        Assert.Equal(["/api/destinations", "/api/events", "/api/origins", "/api/trips/search"],
             document.GetProperty("paths").EnumerateObject().Select(p => p.Name).Order());
 
         // Angular types are generated from this document, so a number must be described as a number.
